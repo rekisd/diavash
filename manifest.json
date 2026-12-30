@@ -1,0 +1,21 @@
+{
+  "name": "ΔΙΑΒΑΣΗ",
+  "short_name": "ΔΙΑΒΑΣΗ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1f242b",
+  "theme_color": "#ea580c",
+  "lang": "el",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/ea580c/ffffff?text=%CE%94%CE%92",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/ea580c/ffffff?text=%CE%94%CE%92",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
