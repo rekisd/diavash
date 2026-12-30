@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ΔΙΑΒΑΣΗ</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#ea580c" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --ok: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Auth Screen */
+    .auth-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    }
+    .auth-card {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 16px; padding: 32px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    }
+    .auth-brand { font-size: 28px; font-weight: 800; letter-spacing: 1px; color: var(--sidebar); margin-bottom: 6px; text-align: center; }
+    .auth-sub { color: var(--muted); font-size: 14px; text-align: center; margin-bottom: 24px; }
+
+    /* App Layout */
+    .app { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 245px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh; flex-shrink: 0;
+    }
+    .brand {
+      padding: 22px 20px; font-size: 22px; font-weight: 800; letter-spacing: 1.5px;
+      border-bottom: 1px solid rgba(255,255,255,.1); color: #fff;
+    }
+    .nav { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: none; color: #cbd5e1;
+      padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+      display: flex; align-items: center; gap: 10px; transition: .15s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-btn.active { background: var(--accent); color: #fff; }
+    .sidebar-foot { padding: 14px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; color: #cbd5e1; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .mobile-brand { display: none; font-weight: 800; letter-spacing: 1px; font-size: 18px; }
+    .content { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+    /* Cards & Grids */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    .card h2 { font-size: 17px; margin-bottom: 14px; }
+    .card h3 { font-size: 15px; margin-bottom: 10px; color: var(--muted); }
+    .kpi-grid-9 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+    .kpi {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+    .kpi-val { font-size: 22px; font-weight: 800; }
+    .kpi.rev { border-top: 3px solid #2563eb; }
+    .kpi.exp { border-top: 3px solid #dc2626; }
+    .kpi.res { border-top: 3px solid #16a34a; }
+
+    /* Forms */
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field.full { grid-column: 1 / -1; }
+    label { font-size: 13px; font-weight: 600; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text);
+    }
+    input:disabled, select:disabled { background: #f1f5f9; color: #64748b; }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: .15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #c2410c; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: #f1f5f9; color: var(--text); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Callout Banner */
+    .callout {
+      background: var(--accent-soft); border-left: 4px solid var(--accent);
+      padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
+      font-weight: 600; color: #9a3412;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge.pending { background: #fef3c7; color: #92400e; }
+    .badge.approved { background: #dcfce7; color: #166534; }
+    .badge.rejected { background: #fee2e2; color: #991b1b; }
+
+    /* Video Embed */
+    .video-box { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; margin-top: 10px; }
+    .video-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+
+    .hidden { display: none !important; }
+    .msg { font-size: 13px; margin-top: 10px; font-weight: 500; }
+    .msg.err { color: var(--danger); }
+    .msg.ok { color: var(--ok); }
+
+    @media (max-width: 900px) {
+      .sidebar { position: fixed; left: -260px; z-index: 50; transition: .2s; }
+      .sidebar.open { left: 0; }
+      .mobile-brand { display: block; }
+      .kpi-grid-9, .kpi-grid-3, .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH / LOGIN -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="auth-brand">ΔΙΑΒΑΣΗ</div>
+      <div class="auth-sub">Είσοδος στο σύστημα διαχείρισης</div>
+      <form id="loginForm">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="loginEmail" required placeholder="name@company.gr" />
+        </div>
+        <div class="field">
+          <label>Κωδικός</label>
+          <input type="password" id="loginPass" required placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Σύνδεση</button>
+        <div id="authMsg" class="msg err"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appScreen" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">ΔΙΑΒΑΣΗ</div>
+      <nav id="navMenu" class="nav"></nav>
+      <div class="sidebar-foot">
+        <div id="userInfo" style="margin-bottom:8px; font-weight:600; color:#fff;"></div>
+        <button id="btnEnablePush" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center; margin-bottom:6px;">Ενεργοποίηση Ειδοποιήσεων</button>
+        <button id="btnLogout" class="btn btn-danger btn-sm" style="width:100%; justify-content:center;">Αποσύνδεση</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button id="btnMenu" class="btn btn-ghost btn-sm">☰</button>
+          <span class="mobile-brand">ΔΙΑΒΑΣΗ</span>
+          <strong id="pageTitle" style="font-size:16px;"></strong>
+        </div>
+        <span id="roleBadge" class="badge pending"></span>
+      </header>
+
+      <main id="content" class="content"></main>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ohrwljhovqfrkwruqaor.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_PRLvdjilcSiZs9LJ_h771Q_Vqh10evQ';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let state = { user: null, profile: null, employee: null, tab: null };
+
+    const TABS = [
+      { id: 'daily',      label: '1. Ημερήσιο Κέντρο',    roles: ['admin', 'supervisor'] },
+      { id: 'payroll',    label: '2. Μισθοδοσία',         roles: ['admin', 'supervisor', 'staff'] },
+      { id: 'overview',   label: '3. Γενική Επισκόπηση',  roles: ['admin'] },
+      { id: 'grid',       label: '4. Πλέγμα Μήνα',        roles: ['admin', 'supervisor'] },
+      { id: 'bek',        label: '5. ΒΕΚ & Δελτία',       roles: ['admin'] },
+      { id: 'gate',       label: '6. Gate Log',           roles: ['admin'] },
+      { id: 'suppliers',  label: '7. Προμηθευτές',        roles: ['admin'] },
+      { id: 'cash',       label: '8. Ταμείο',             roles: ['admin'] },
+      { id: 'fleet',      label: '9. Στόλος',             roles: ['admin'] },
+      { id: 'leaves',     label: '10. Άδειες',            roles: ['admin', 'supervisor', 'staff'] },
+      { id: 'materials',  label: '11. Υλικό',             roles: ['admin', 'supervisor', 'staff'] },
+      { id: 'staff_cfg',  label: '12. Προσωπικό & Τιμές', roles: ['admin'] },
+      { id: 'settings',   label: '13. Ρυθμίσεις',         roles: ['admin'] },
+      { id: 'my_profile', label: 'Τα Στοιχεία μου',       roles: ['admin', 'supervisor', 'staff'] }
+    ];
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const msg = document.getElementById('authMsg');
+      msg.textContent = '';
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) msg.textContent = 'Λάθος email ή κωδικός πρόσβασης.';
+      else initSession();
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      location.reload();
+    });
+
+    document.getElementById('btnMenu').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+
+    document.getElementById('btnEnablePush').addEventListener('click', async () => {
+      if (!('Notification' in window)) return alert('Ο browser δεν υποστηρίζει ειδοποιήσεις.');
+      const perm = await Notification.requestPermission();
+      alert(perm === 'granted' ? 'Οι ειδοποιήσεις ενεργοποιήθηκαν!' : 'Δεν δόθηκε άδεια ειδοποιήσεων.');
+    });
+
+    async function initSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        document.getElementById('authScreen').classList.remove('hidden');
+        document.getElementById('appScreen').classList.add('hidden');
+        return;
+      }
+      state.user = session.user;
+      const { data: prof } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+      state.profile = prof || { role: 'staff', full_name: session.user.email, email: session.user.email };
+      const { data: emp } = await sb.from('employees').select('*').eq('user_id', session.user.id).maybeSingle();
+      state.employee = emp;
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('userInfo').textContent = state.profile.full_name || state.profile.email;
+      document.getElementById('roleBadge').textContent = state.profile.role.toUpperCase();
+
+      const allowed = TABS.filter(t => t.roles.includes(state.profile.role));
+      state.tab = allowed[0].id;
+      renderNav(allowed);
+      renderTab();
+    }
+
+    function renderNav(allowed) {
+      const nav = document.getElementById('navMenu');
+      nav.innerHTML = '';
+      allowed.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn' + (state.tab === t.id ? ' active' : '');
+        btn.textContent = t.label;
+        btn.onclick = () => {
+          state.tab = t.id;
+          document.getElementById('sidebar').classList.remove('open');
+          renderNav(allowed);
+          renderTab();
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    async function renderTab() {
+      const content = document.getElementById('content');
+      const cur = TABS.find(t => t.id === state.tab);
+      document.getElementById('pageTitle').textContent = cur ? cur.label : '';
+      const role = state.profile.role;
+
+      if (state.tab === 'daily') {
+        content.innerHTML = `
+          ${role === 'admin' ? `
+            <div class="kpi-grid-9">
+              <div class="kpi rev"><span class="kpi-label">Έσοδα Μηχανημάτων</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi rev"><span class="kpi-label">Έσοδα Ζυγολογίων</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi rev"><span class="kpi-label">Έσοδα Λιμανιού</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi exp"><span class="kpi-label">Κόστος Προσωπικού</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi exp"><span class="kpi-label">Έξοδα Μηχανημάτων</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi exp"><span class="kpi-label">Λοιπά Έξοδα</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi res"><span class="kpi-label">Σύνολο Εσόδων</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi res"><span class="kpi-label">Σύνολο Εξόδων</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi res"><span class="kpi-label">Καθαρό Αποτέλεσμα</span><span class="kpi-val">€ 0,00</span></div>
+            </div>
+          ` : ''}
+          <div class="card">
+            <h2>Ημερήσια Καταχώρηση</h2>
+            <p style="color:var(--muted); font-size:14px;">Ενότητες: Προσωπικό, Μηχανήματα, Ζυγολόγια, Λιμάνι ${role === 'supervisor' ? '(χωρίς οικονομικά KPI)' : ''}.</p>
+          </div>`;
+        return;
+      }
+
+      if (state.tab === 'payroll') {
+        content.innerHTML = `
+          <div class="card">
+            <h2>${role === 'admin' ? 'Μισθοδοσία & Ατομικά Εκκαθαριστικά' : 'Το Ατομικό μου Εκκαθαριστικό'}</h2>
+            <p style="color:var(--muted); font-size:14px;">Επιλέξτε μήνα για προβολή και λήψη PDF.</p>
+            <div class="kpi-grid-3">
+              <div class="kpi rev"><span class="kpi-label">Συνολικό Πληρωτέο</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi exp"><span class="kpi-label">Πληρώθηκε</span><span class="kpi-val">€ 0,00</span></div>
+              <div class="kpi res"><span class="kpi-label">Υπόλοιπο</span><span class="kpi-val">€ 0,00</span></div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (state.tab === 'leaves') {
+        const { data: reqs } = await sb.from('leave_requests').select('*, employees(full_name)').order('created_at', { ascending: false });
+        content.innerHTML = `
+          ${role !== 'admin' ? `
+            <div class="card">
+              <h2>Νέο Αίτημα Κανονικής Άδειας</h2>
+              <form id="leaveForm" class="form-grid">
+                <div class="field"><label>Από</label><input type="date" id="lvStart" required /></div>
+                <div class="field"><label>Έως</label><input type="date" id="lvEnd" required /></div>
+                <div class="field full"><label>Σημειώσεις</label><input type="text" id="lvNotes" placeholder="Προαιρετικά..." /></div>
+                <div class="field full"><button class="btn btn-primary" type="submit">Υποβολή Αιτήματος</button></div>
+              </form>
+              <div id="lvMsg" class="msg"></div>
+            </div>` : ''}
+          <div class="card">
+            <h2>${role === 'admin' ? 'Εκκρεμή & Ιστορικό Αιτημάτων Αδειών' : 'Τα Αιτήματά μου'}</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Εργαζόμενος</th><th>Από</th><th>Έως</th><th>Ημέρες</th><th>Κατάσταση</th>${role === 'admin' ? '<th>Ενέργεια</th>' : ''}</tr></thead>
+                <tbody>
+                  ${(reqs || []).map(r => `
+                    <tr>
+                      <td>${r.employees?.full_name || '—'}</td>
+                      <td>${r.start_date}</td>
+                      <td>${r.end_date}</td>
+                      <td>${r.days_count}</td>
+                      <td><span class="badge ${r.status}">${r.status === 'pending' ? 'Εκκρεμεί' : r.status === 'approved' ? 'Εγκρίθηκε' : 'Απορρίφθηκε'}</span></td>
+                      ${role === 'admin' ? `<td>${r.status === 'pending'
+                        ? `<button class="btn btn-ok btn-sm" onclick="reviewLeave('${r.id}','approved')">Έγκριση</button> <button class="btn btn-danger btn-sm" onclick="reviewLeave('${r.id}','rejected')">Απόρριψη</button>`
+                        : '—'}</td>` : ''}
+                    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">Δεν υπάρχουν αιτήματα ακόμα.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+
+        const lf = document.getElementById('leaveForm');
+        if (lf) {
+          lf.onsubmit = async (e) => {
+            e.preventDefault();
+            const start_date = document.getElementById('lvStart').value;
+            const end_date = document.getElementById('lvEnd').value;
+            const notes = document.getElementById('lvNotes').value;
+            const days_count = Math.max(1, Math.round((new Date(end_date) - new Date(start_date)) / 86400000) + 1);
+            if (!state.employee) {
+              document.getElementById('lvMsg').textContent = 'Δεν έχει συνδεθεί καρτέλα εργαζομένου στον λογαριασμό σας.';
+              return;
+            }
+            const { error } = await sb.from('leave_requests').insert({
+              employee_id: state.employee.id, user_id: state.user.id, start_date, end_date, days_count, notes
+            });
+            if (!error) renderTab();
+          };
+        }
+        return;
+      }
+
+      if (state.tab === 'materials') {
+        const { data: items } = await sb.from('materials').select('*').order('created_at', { ascending: false });
+        const toEmbed = (url) => {
+          const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+          return yt ? `https://www.youtube.com/embed/${yt[1]}` : null;
+        };
+        content.innerHTML = `
+          ${role === 'admin' ? `
+            <div class="card">
+              <h2>Προσθήκη Υλικού / Βίντεο (Embed ή Link)</h2>
+              <form id="matForm" class="form-grid">
+                <div class="field"><label>Τίτλος</label><input id="matTitle" required /></div>
+                <div class="field"><label>URL (YouTube / PDF / Σύνδεσμος)</label><input id="matUrl" required placeholder="https://..." /></div>
+                <div class="field full"><label>Περιγραφή</label><input id="matDesc" /></div>
+                <div class="field full"><button class="btn btn-primary" type="submit">Δημοσίευση</button></div>
+              </form>
+            </div>` : ''}
+          ${(items || []).map(m => {
+            const emb = toEmbed(m.url);
+            return `<div class="card">
+              <h3>${m.title}</h3>
+              <p style="font-size:14px; color:var(--muted); margin-bottom:8px;">${m.description || ''}</p>
+              ${emb ? `<div class="video-box"><iframe src="${emb}" allowfullscreen></iframe></div>` : `<a class="btn btn-ghost btn-sm" href="${m.url}" target="_blank">Άνοιγμα / Λήψη</a>`}
+            </div>`;
+          }).join('') || '<div class="card"><p style="color:var(--muted);">Δεν υπάρχει ακόμα υλικό.</p></div>'}`;
+
+        const mf = document.getElementById('matForm');
+        if (mf) {
+          mf.onsubmit = async (e) => {
+            e.preventDefault();
+            await sb.from('materials').insert({
+              title: document.getElementById('matTitle').value,
+              url: document.getElementById('matUrl').value,
+              description: document.getElementById('matDesc').value,
+              media_type: document.getElementById('matUrl').value.includes('youtu') ? 'video_embed' : 'link',
+              created_by: state.user.id
+            });
+            renderTab();
+          };
+        }
+        return;
+      }
+
+      if (state.tab === 'my_profile') {
+        const e = state.employee || {};
+        const dis = role !== 'admin' ? 'disabled' : '';
+        content.innerHTML = `
+          <div class="callout">
+            Είστε υποχρεωμένοι να ενημερώσετε άμεσα την εταιρία για οποιαδήποτε αλλαγή προκύψει μελλοντικά στα προσωπικά σας στοιχεία.
+          </div>
+          <form id="profileForm" class="card">
+            <h2>Βασικά & Ταυτοποιητικά Στοιχεία</h2>
+            <div class="form-grid">
+              <div class="field"><label>Ονοματεπώνυμο *</label><input name="full_name" value="${e.full_name || ''}" ${dis} /></div>
+              <div class="field"><label>Όνομα Πατρός</label><input name="father_name" value="${e.father_name || ''}" /></div>
+              <div class="field"><label>Όνομα Μητρός</label><input name="mother_name" value="${e.mother_name || ''}" /></div>
+              <div class="field"><label>Ημερομηνία Γέννησης</label><input type="date" name="birth_date" value="${e.birth_date || ''}" /></div>
+              <div class="field"><label>Τόπος Γέννησης</label><input name="birth_place" value="${e.birth_place || ''}" /></div>
+              <div class="field"><label>Εθνικότητα</label><input name="nationality" value="${e.nationality || ''}" /></div>
+              <div class="field"><label>ΑΦΜ</label><input name="afm" value="${e.afm || ''}" /></div>
+              <div class="field"><label>ΑΜΚΑ</label><input name="amka" value="${e.amka || ''}" /></div>
+              <div class="field"><label>ΑΜΑ</label><input name="ama" value="${e.ama || ''}" /></div>
+              <div class="field"><label>Προσωπικός Αριθμός</label><input name="personal_number" value="${e.personal_number || ''}" /></div>
+              <div class="field"><label>Αριθμός Ταυτότητας / Διαβατηρίου</label><input name="id_number" value="${e.id_number || ''}" /></div>
+              <div class="field"><label>Ημερομηνία Έκδοσης Ταυτότητας</label><input type="date" name="id_issue_date" value="${e.id_issue_date || ''}" /></div>
+              <div class="field"><label>Οικογενειακή Κατάσταση</label>
+                <select name="marital_status">
+                  ${['Άγαμος/η','Έγγαμος/η','Διαζευγμένος/η','Χήρος/α'].map(o => `<option ${e.marital_status===o?'selected':''}>${o}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>Αριθμός Τέκνων</label><input type="number" min="0" name="children_count" value="${e.children_count ?? 0}" /></div>
+            </div>
+
+            <h2 style="margin-top:18px;">Επικοινωνία & Έκτακτη Ανάγκη</h2>
+            <div class="form-grid">
+              <div class="field full"><label>Διεύθυνση Κατοικίας</label><input name="address" value="${e.address || ''}" /></div>
+              <div class="field"><label>Ταχυδρομικός Κώδικας</label><input name="postal_code" value="${e.postal_code || ''}" /></div>
+              <div class="field"><label>Πόλη / Περιοχή</label><input name="city" value="${e.city || ''}" /></div>
+              <div class="field"><label>Κινητό Τηλέφωνο</label><input name="mobile_phone" value="${e.mobile_phone || ''}" /></div>
+              <div class="field"><label>Σταθερό Τηλέφωνο</label><input name="landline_phone" value="${e.landline_phone || ''}" /></div>
+              <div class="field full"><label>Email</label><input type="email" name="email" value="${e.email || state.profile.email || ''}" /></div>
+              <div class="field"><label>Όνομα Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_name" value="${e.emergency_contact_name || ''}" /></div>
+              <div class="field"><label>Τηλέφωνο Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_phone" value="${e.emergency_contact_phone || ''}" /></div>
+            </div>
+
+            <h2 style="margin-top:18px;">Εκπαίδευση & Άδεια Οδήγησης</h2>
+            <div class="form-grid">
+              <div class="field"><label>Επίπεδο Εκπαίδευσης</label>
+                <select name="education_level">
+                  ${['Υποχρεωτική','Λύκειο','ΙΕΚ / Τεχνική','ΑΕΙ / ΤΕΙ','Μεταπτυχιακό'].map(o => `<option ${e.education_level===o?'selected':''}>${o}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field"><label>Αντικείμενο Σπουδών</label><input name="field_of_study" value="${e.field_of_study || ''}" /></div>
+              <div class="field"><label>Άδεια Οδήγησης</label><input name="drivers_license" placeholder="π.χ. Β, Γ, Δ" value="${e.drivers_license || ''}" /></div>
+              <div class="field"><label>Ημερομηνία Λήξης Άδειας</label><input type="date" name="license_expiry" value="${e.license_expiry || ''}" /></div>
+            </div>
+
+            <div style="margin-top:16px;">
+              <button class="btn btn-primary" type="submit">Αποθήκευση Αλλαγών</button>
+              <span id="profMsg" class="msg ok" style="margin-left:10px;"></span>
+            </div>
+          </form>`;
+
+        document.getElementById('profileForm').onsubmit = async (ev) => {
+          ev.preventDefault();
+          if (!state.employee) return;
+          const fd = new FormData(ev.target);
+          const payload = {};
+          fd.forEach((v, k) => { if (k !== 'full_name' || role === 'admin') payload[k] = v === '' ? null : v; });
+          const { error } = await sb.from('employees').update(payload).eq('id', state.employee.id);
+          document.getElementById('profMsg').textContent = error ? 'Σφάλμα αποθήκευσης.' : 'Αποθηκεύτηκε επιτυχώς!';
+          if (!error) state.employee = { ...state.employee, ...payload };
+        };
+        return;
+      }
+
+      content.innerHTML = `<div class="card"><h2>${cur.label}</h2><p style="color:var(--muted); font-size:14px;">Έτοιμη καρτέλα για σύνδεση με τα δεδομένα του <code>app_state</code>.</p></div>`;
+    }
+
+    window.reviewLeave = async (id, status) => {
+      await sb.from('leave_requests').update({ status, reviewed_by: state.user.id, reviewed_at: new Date().toISOString() }).eq('id', id);
+      renderTab();
+    };
+
+    initSession();
+  </script>
+</body>
+</html>
