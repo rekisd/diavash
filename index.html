@@ -7,504 +7,2148 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#ea580c" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f1f3f5;
       --surface: #ffffff;
-      --sidebar: #0f172a;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
+      --sidebar: #1f242b;
+      --sidebar-hover: #2d333b;
+      --primary: #2d333b;
       --accent: #ea580c;
-      --accent-soft: #fff7ed;
-      --ok: #16a34a;
-      --danger: #dc2626;
-      --warn: #d97706;
+      --accent-hover: #c2410c;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --success: #15803d;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dde2e7;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+      display: flex; min-height: 100vh;
+    }
 
-    /* Auth Screen */
-    .auth-wrap {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 20px; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    /* Auth Overlay */
+    #auth-overlay {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #1f242b 0%, #2d333b 100%);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
     }
     .auth-card {
-      width: 100%; max-width: 420px; background: #fff; border-radius: 16px; padding: 32px;
-      box-shadow: 0 20px 50px rgba(0,0,0,.25);
+      width: 100%; max-width: 400px; background: #fff; border-radius: 14px; padding: 30px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
     }
-    .auth-brand { font-size: 28px; font-weight: 800; letter-spacing: 1px; color: var(--sidebar); margin-bottom: 6px; text-align: center; }
-    .auth-sub { color: var(--muted); font-size: 14px; text-align: center; margin-bottom: 24px; }
+    .auth-brand { font-size: 1.7rem; font-weight: 900; letter-spacing: 1.5px; color: var(--sidebar); text-align: center; margin-bottom: 6px; }
+    .auth-sub { text-align: center; color: var(--muted); font-size: 0.88rem; margin-bottom: 20px; }
 
-    /* App Layout */
-    .app { display: flex; min-height: 100vh; }
+    /* Sidebar */
     .sidebar {
-      width: 245px; background: var(--sidebar); color: #fff; display: flex; flex-direction: column;
-      position: sticky; top: 0; height: 100vh; flex-shrink: 0;
+      width: 245px; flex-shrink: 0; background: var(--sidebar); color: #e5e7eb;
+      display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+      overflow-y: auto; z-index: 60; box-shadow: 2px 0 10px rgba(0,0,0,0.14);
     }
     .brand {
-      padding: 22px 20px; font-size: 22px; font-weight: 800; letter-spacing: 1.5px;
-      border-bottom: 1px solid rgba(255,255,255,.1); color: #fff;
+      display: flex; align-items: center; justify-content: space-between; padding: 18px 18px;
+      font-weight: 800; font-size: 1.2rem; letter-spacing: 1.2px; color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
     }
-    .nav { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
-    .nav-btn {
-      width: 100%; text-align: left; background: transparent; border: none; color: #cbd5e1;
-      padding: 10px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; transition: .15s;
+    .sidebar nav { display: flex; flex-direction: column; padding: 10px 8px; gap: 3px; flex: 1; }
+    .sidebar nav button {
+      width: 100%; text-align: left; background: transparent; color: #cbd5e1;
+      border: none; padding: 10px 12px; border-radius: 7px; cursor: pointer;
+      font-size: 0.87rem; font-weight: 500; transition: all 0.15s;
+      display: flex; align-items: center; gap: 9px; border-left: 3px solid transparent;
     }
-    .nav-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
-    .nav-btn.active { background: var(--accent); color: #fff; }
-    .sidebar-foot { padding: 14px; border-top: 1px solid rgba(255,255,255,.1); font-size: 13px; color: #cbd5e1; }
+    .sidebar nav button:hover { background: var(--sidebar-hover); color: #fff; }
+    .sidebar nav button.active {
+      background: rgba(234, 88, 12, 0.16); color: #fff; font-weight: 700;
+      border-left-color: var(--accent);
+    }
+    .sidebar-foot {
+      padding: 12px 14px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.8rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 6px;
+    }
 
-    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      position: sticky; top: 0; z-index: 20;
+    .mobile-topbar {
+      display: none; background: var(--sidebar); color: #fff; padding: 10px 14px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 70;
     }
-    .mobile-brand { display: none; font-weight: 800; letter-spacing: 1px; font-size: 18px; }
-    .content { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .mobile-menu-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
 
-    /* Cards & Grids */
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-    .card h2 { font-size: 17px; margin-bottom: 14px; }
-    .card h3 { font-size: 15px; margin-bottom: 10px; color: var(--muted); }
-    .kpi-grid-9 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
-    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
-    .kpi {
-      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px;
-      display: flex; flex-direction: column; gap: 6px;
-    }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
-    .kpi-val { font-size: 22px; font-weight: 800; }
-    .kpi.rev { border-top: 3px solid #2563eb; }
-    .kpi.exp { border-top: 3px solid #dc2626; }
-    .kpi.res { border-top: 3px solid #16a34a; }
+    main { flex: 1; min-width: 0; max-width: 1380px; margin: 0 auto; padding: 18px 20px; width: 100%; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; box-shadow: var(--shadow); }
+    .card h2, .card h3 { margin: 0 0 12px 0; color: var(--primary); font-size: 1.04rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
-    /* Forms */
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .field.full { grid-column: 1 / -1; }
-    label { font-size: 13px; font-weight: 600; color: #334155; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 14px; background: #fff; color: var(--text);
-    }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 15px; box-shadow: var(--shadow); border-left: 4px solid var(--accent); }
+    .kpi.green { border-left-color: var(--success); }
+    .kpi.red { border-left-color: var(--danger); }
+    .kpi.amber { border-left-color: var(--warning); }
+    .kpi.dark { border-left-color: var(--primary); }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+    .kpi-value { font-size: 1.3rem; font-weight: 800; margin-top: 3px; color: var(--primary); }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    label { display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.86rem; font-family: inherit; background: #fff; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(234,88,12,0.16); }
     input:disabled, select:disabled { background: #f1f5f9; color: #64748b; }
+    .inline-num { width: 110px; text-align: right; padding: 4px 6px; font-size: 0.84rem; }
 
-    /* Buttons */
-    .btn {
-      padding: 10px 16px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
-      cursor: pointer; transition: .15s; display: inline-flex; align-items: center; gap: 6px;
-    }
+    .btn { padding: 8px 13px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px; transition: opacity 0.15s; }
+    .btn:hover { opacity: 0.92; }
     .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: #c2410c; }
-    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-ghost { background: #f1f5f9; color: var(--text); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-sm { padding: 4px 8px; font-size: 0.76rem; }
 
-    /* Callout Banner */
     .callout {
-      background: var(--accent-soft); border-left: 4px solid var(--accent);
-      padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px;
-      font-weight: 600; color: #9a3412;
+      background: #fff7ed; border-left: 4px solid var(--accent);
+      padding: 12px 15px; border-radius: 8px; margin-bottom: 16px;
+      font-size: 0.88rem; font-weight: 600; color: #9a3412;
     }
 
-    /* Tables */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; font-weight: 600; color: #475569; font-size: 12px; text-transform: uppercase; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .badge.pending { background: #fef3c7; color: #92400e; }
-    .badge.approved { background: #dcfce7; color: #166534; }
-    .badge.rejected { background: #fee2e2; color: #991b1b; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: #fff; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f1f3f5; font-weight: 700; color: var(--primary); position: sticky; top: 0; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.total-row td { background: #eef0f3; font-weight: 800; border-top: 2px solid #cbd5e1; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafafa; }
 
-    /* Video Embed */
-    .video-box { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 10px; margin-top: 10px; }
+    .daily-select { padding: 4px 6px; font-size: 0.82rem; width: auto; min-width: 130px; }
+    .daily-time { padding: 4px 6px; font-size: 0.82rem; width: 78px; }
+    .row-off td { opacity: 0.65; }
+    .row-holiday td { background: #fff7ed; }
+
+    .matrix-table th:first-child, .matrix-table td:first-child { position: sticky; left: 0; background: #f8fafc; font-weight: 700; z-index: 2; border-right: 2px solid #cbd5e1; }
+    .matrix-table td.cell-work { text-align: center; font-size: 0.75rem; font-weight: 600; color: var(--primary); }
+    .matrix-table td.cell-sup { text-align: center; font-size: 0.75rem; font-weight: 600; background: #ffedd5; color: #9a3412; }
+    .matrix-table td.cell-leave { text-align: center; font-size: 0.74rem; font-weight: 700; background: #fef3c7; color: #92400e; }
+    .matrix-table td.cell-unpaid { text-align: center; font-size: 0.74rem; font-weight: 700; background: #fee2e2; color: #991b1b; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.71rem; font-weight: 700; text-transform: uppercase; }
+    .badge-paid, .badge-ok, .badge-approved { background: #dcfce7; color: #166534; }
+    .badge-unpaid, .badge-miss, .badge-rejected { background: #fee2e2; color: #991b1b; }
+    .badge-diff, .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-info { background: #ffedd5; color: #9a3412; }
+    .badge-dark { background: #e2e8f0; color: #1f242b; }
+
+    .date-bar { background: #2d333b; color: #fff; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-left: 4px solid var(--accent); }
+    .date-bar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .date-bar input[type="date"] { width: auto; font-weight: 700; color: var(--primary); }
+
+    .sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .sub-tabs button { background: #e2e8f0; color: var(--text); border: none; padding: 7px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .sub-tabs button.active { background: var(--primary); color: #fff; border-bottom: 2px solid var(--accent); }
+
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; max-width: 720px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+    .modal h3 { margin: 0 0 12px 0; color: var(--primary); display: flex; justify-content: space-between; align-items: center; }
+
+    .ocr-preview-img { max-width: 100%; max-height: 220px; border: 1px solid var(--border); border-radius: 8px; object-fit: contain; background: #f8fafc; }
+    .fleet-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #fff; }
+    .doc-chip { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; margin: 4px 4px 0 0; }
+    .video-box { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; margin-top: 8px; max-width: 560px; }
     .video-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
-
-    .hidden { display: none !important; }
-    .msg { font-size: 13px; margin-top: 10px; font-weight: 500; }
-    .msg.err { color: var(--danger); }
-    .msg.ok { color: var(--ok); }
+    .neg { color: var(--danger); }
+    .pos { color: var(--success); }
 
     @media (max-width: 900px) {
-      .sidebar { position: fixed; left: -260px; z-index: 50; transition: .2s; }
+      body { flex-direction: column; }
+      .mobile-topbar { display: flex; }
+      .sidebar { position: fixed; left: -260px; top: 0; bottom: 0; transition: left 0.2s ease; }
       .sidebar.open { left: 0; }
-      .mobile-brand { display: block; }
-      .kpi-grid-9, .kpi-grid-3, .form-grid { grid-template-columns: 1fr; }
+      .kpi-grid-3 { grid-template-columns: 1fr; }
+      main { padding: 12px; }
     }
+
+    #print-area { display: none; }
+    @media print {
+      body { background: #fff; display: block; }
+      .sidebar, .mobile-topbar, main, .modal-backdrop, #auth-overlay { display: none !important; }
+      #print-area { display: block !important; font-family: "Courier New", "DejaVu Sans Mono", monospace; color: #000; }
+      .print-page { page-break-after: always; padding: 12mm; position: relative; min-height: 270mm; }
+      .print-page.landscape { page: landscape; min-height: 185mm; }
+      .print-page:last-child { page-break-after: auto; }
+      .print-header-center { text-align: center; margin-bottom: 14px; }
+      .print-logo { display: inline-block; border: 2px solid #000; padding: 5px 12px; font-size: 1.5rem; font-weight: 900; margin-bottom: 6px; }
+      .print-logo-img { max-height: 62px; margin-bottom: 6px; }
+      .print-sig-img { max-height: 48px; display: block; margin-top: 6px; }
+      .print-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.8rem; }
+      .print-table th, .print-table td { border: 1px solid #000; padding: 4px 6px; text-align: left; }
+      .print-table th { background: #eee !important; -webkit-print-color-adjust: exact; }
+      .print-table td.num, .print-table th.num { text-align: right; }
+      .print-table td.ctr, .print-table th.ctr { text-align: center; }
+      .print-signs { display: flex; justify-content: space-between; margin-top: 28px; font-size: 0.84rem; }
+      .print-footer { position: fixed; bottom: 8mm; left: 12mm; right: 12mm; border-top: 1px solid #000; padding-top: 5px; font-size: 0.68rem; text-align: center; }
+      .no-footer .print-footer { display: none; }
+    }
+    @page landscape { size: A4 landscape; margin: 8mm; }
+    @page portrait { size: A4 portrait; margin: 10mm; }
   </style>
 </head>
 <body>
 
-  <!-- AUTH / LOGIN -->
-  <div id="authScreen" class="auth-wrap">
-    <div class="auth-card">
-      <div class="auth-brand">ΔΙΑΒΑΣΗ</div>
-      <div class="auth-sub">Είσοδος στο σύστημα διαχείρισης</div>
-      <form id="loginForm">
-        <div class="field">
-          <label>Email</label>
-          <input type="email" id="loginEmail" required placeholder="name@company.gr" />
+<!-- AUTH LOGIN OVERLAY -->
+<div id="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-brand">ΔΙΑΒΑΣΗ</div>
+    <div class="auth-sub">Είσοδος στο σύστημα διαχείρισης</div>
+    <form onsubmit="handleLogin(event)">
+      <div style="margin-bottom:12px;">
+        <label>Email</label>
+        <input type="email" id="login-email" required placeholder="name@company.gr" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label>Κωδικός</label>
+        <input type="password" id="login-pass" required placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Σύνδεση</button>
+      <div id="login-err" style="color:var(--danger); font-size:0.82rem; margin-top:10px; text-align:center;"></div>
+    </form>
+  </div>
+</div>
+
+<div class="mobile-topbar">
+  <div style="font-weight:800; letter-spacing:1px;">ΔΙΑΒΑΣΗ</div>
+  <button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰ Μενού</button>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <span>ΔΙΑΒΑΣΗ</span>
+    <span id="role-badge" class="badge badge-info" style="font-size:0.65rem;">—</span>
+  </div>
+  <nav id="main-nav">
+    <button data-tab="daily" data-roles="admin,supervisor">📋 Ημερήσιο Κέντρο</button>
+    <button data-tab="payroll" data-roles="admin,supervisor,staff">💰 Μισθοδοσία</button>
+    <button data-tab="overview" data-roles="admin">📊 Γενική Επισκόπηση</button>
+    <button data-tab="matrix" data-roles="admin,supervisor">📅 Πλέγμα Μήνα</button>
+    <button data-tab="docs" data-roles="admin">📄 ΒΕΚ &amp; Δελτία</button>
+    <button data-tab="gatelog" data-roles="admin">🚪 Gate Log</button>
+    <button data-tab="suppliers" data-roles="admin">🧾 Προμηθευτές</button>
+    <button data-tab="cashbox" data-roles="admin">💵 Ταμείο</button>
+    <button data-tab="fleet" data-roles="admin">🚜 Στόλος</button>
+    <button data-tab="leaves" data-roles="admin,supervisor,staff">🏖️ Άδειες</button>
+    <button data-tab="materials" data-roles="admin,supervisor,staff">📁 Υλικό</button>
+    <button data-tab="master" data-roles="admin">👷 Προσωπικό &amp; Τιμές</button>
+    <button data-tab="settings" data-roles="admin">⚙️ Ρυθμίσεις</button>
+    <button data-tab="myprofile" data-roles="admin,supervisor,staff">👤 Τα Στοιχεία μου</button>
+  </nav>
+  <div class="sidebar-foot">
+    <div id="sidebar-user" style="font-weight:700; color:#fff; word-break:break-word;"></div>
+    <button class="btn btn-secondary btn-sm" style="justify-content:center;" onclick="enableNotifications()">🔔 Ειδοποιήσεις</button>
+    <button class="btn btn-danger btn-sm" style="justify-content:center;" onclick="handleLogout()">Αποσύνδεση</button>
+  </div>
+</aside>
+
+<main>
+  <!-- 1. ΗΜΕΡΗΣΙΟ ΚΕΝΤΡΟ -->
+  <section id="tab-daily" class="tab-panel">
+    <div class="date-bar">
+      <div>
+        <strong style="font-size:1rem;">Ημερήσιο Κέντρο</strong>
+        <div id="daily-holiday-badge" style="font-size:0.78rem; color:#fdba74;"></div>
+      </div>
+      <div class="date-bar-controls">
+        <button class="btn btn-secondary btn-sm" onclick="shiftDailyDate(-1)">◀ Προηγ.</button>
+        <input type="date" id="daily-date" onchange="renderDaily()" />
+        <button class="btn btn-secondary btn-sm" onclick="shiftDailyDate(1)">Επόμ. ▶</button>
+        <button class="btn btn-primary btn-sm" onclick="setTodayDaily()">Σήμερα</button>
+      </div>
+    </div>
+
+    <!-- 9 KPIs (3x3) — Ορατά μόνο στον admin -->
+    <div id="daily-kpi-wrap" class="kpi-grid-3">
+      <div class="kpi green"><div class="kpi-label">Έσοδα Προσωπικού</div><div class="kpi-value" id="dkpi-staff-rev">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Έσοδα Λοιπά</div><div class="kpi-value" id="dkpi-other-rev">0,00 €</div></div>
+      <div class="kpi green"><div class="kpi-label">Συνολικά Έσοδα</div><div class="kpi-value" id="dkpi-tot-rev">0,00 €</div></div>
+      <div class="kpi red"><div class="kpi-label">Έξοδα Προσωπικού</div><div class="kpi-value" id="dkpi-staff-exp">0,00 €</div></div>
+      <div class="kpi amber"><div class="kpi-label">Έξοδα Λοιπά</div><div class="kpi-value" id="dkpi-other-exp">0,00 €</div></div>
+      <div class="kpi red"><div class="kpi-label">Συνολικά Έξοδα</div><div class="kpi-value" id="dkpi-tot-exp">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Αποτέλεσμα Προσωπικού</div><div class="kpi-value" id="dkpi-staff-res">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Αποτέλεσμα Λοιπά</div><div class="kpi-value" id="dkpi-other-res">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Συνολικό Αποτέλεσμα</div><div class="kpi-value" id="dkpi-tot-res">0,00 €</div></div>
+    </div>
+
+    <div class="card">
+      <h3>👷 1. Προσωπικό (Παρουσιολόγιο Ημέρας)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Εργαζόμενος</th>
+              <th>Κατάσταση / Εργασία (JOB)</th>
+              <th>Έναρξη (24ωρο)</th>
+              <th>Λήξη (24ωρο)</th>
+              <th class="num">Ώρες</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="daily-shifts-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🚜 2. Μηχανήματα</h3>
+      <form onsubmit="addMachineLog(event)" class="form-grid">
+        <div><label>Μηχάνημα</label><select id="ml-machine" required></select></div>
+        <div><label>Εργασία / Τοποθεσία</label><input type="text" id="ml-loc" placeholder="π.χ. ΜΤ, Σπαστήρας..." required /></div>
+        <div><label>Συνολικές Ώρες</label><select id="ml-hours" required></select></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Μηχάνημα</th><th>Εργασία / Τοποθεσία</th><th class="num">Ώρες</th><th class="num">Έσοδο (€)</th><th class="num">Κόστος (€)</th><th class="num">Κέρδος (€)</th><th></th></tr></thead>
+          <tbody id="daily-machines-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚖️ 3. Ζυγολόγια (6,00 €/tn)</h3>
+      <form onsubmit="addWeighLog(event)" class="form-grid">
+        <div><label>Αριθμός Ζυγολογίου</label><input type="text" id="wl-num" placeholder="π.χ. 1604694" required /></div>
+        <div><label>Βάρος (tn)</label><input type="number" step="0.01" id="wl-weight" placeholder="π.χ. 8.04" required /></div>
+        <div>
+          <label>Τοποθεσία</label>
+          <input type="text" id="wl-loc" list="weigh-locs" placeholder="SAMSON, AUMUND, MT6..." required />
+          <datalist id="weigh-locs">
+            <option value="SAMSON"><option value="AUMUND"><option value="MT6"><option value="MT7"><option value="ΦΙΣΟΥΝΑ ΛΙΜΕΝΟΣ">
+            <option value="ΤΑΜΠΕΡ ΕΚΤΡΟΠΗΣ"><option value="GAMMA METRICS">
+            <option value="ΤΑΜΠΕΡ ΚΟΝΤΡΟΛ"><option value="ΨΥΚΤΗΣ"><option value="ΠΟΖΟΛΑΝΗ"><option value="ΠΡΟΘΕΡΜΑΝΤΗΣ"><option value="ΠΚ"><option value="ΑΣΒΕΣΤΟΥΧΟΣ">
+          </datalist>
         </div>
-        <div class="field">
-          <label>Κωδικός</label>
-          <input type="password" id="loginPass" required placeholder="••••••••" />
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Αρ. Ζυγολογίου</th><th>Τοποθεσία</th><th>Σετ</th><th class="num">Βάρος (tn)</th><th class="num">Αξία (€)</th><th></th></tr></thead>
+          <tbody id="daily-weigh-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⚓ 4. Λιμάνι (ΟΛΘ) — ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ</h3>
+      <form onsubmit="addPortShip(event)" class="form-grid" style="margin-bottom:14px;">
+        <div><label>Όνομα Πλοίου</label><input type="text" id="ps-name" placeholder="π.χ. Demetrios B" required /></div>
+        <div><button type="submit" class="btn btn-primary">+ Καταχώρηση Πλοίου</button></div>
+      </form>
+      <div class="table-wrap" style="margin-bottom:20px;">
+        <table><thead><tr><th>Όνομα Πλοίου</th><th class="num">Χρέωση (€)</th><th></th></tr></thead><tbody id="daily-ships-body"></tbody></table>
+      </div>
+      <h3>ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ</h3>
+      <form onsubmit="addPortWork(event)" class="form-grid">
+        <div><label>Εργαζόμενος</label><select id="pw-emp" required></select></div>
+        <div><label>Σύνολο Ωρών</label><select id="pw-hours" required></select></div>
+        <div style="grid-column: span 2;"><label>Αιτιολογία / Ακριβής Εργασία</label><input type="text" id="pw-reason" required /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table><thead><tr><th>Εργαζόμενος</th><th class="num">Ώρες</th><th>Αιτιολογία</th><th class="num">Έσοδο (€)</th><th></th></tr></thead><tbody id="daily-portwork-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ΜΙΣΘΟΔΟΣΙΑ -->
+  <section id="tab-payroll" class="tab-panel">
+    <div class="sub-tabs" id="pay-subtabs">
+      <button id="pay-btn-monthly" class="active" onclick="switchPaySub('monthly', this)">Μηνιαία Συγκεντρωτική</button>
+      <button id="pay-btn-slip" onclick="switchPaySub('slip', this)">Ατομικό Εκκαθαριστικό</button>
+      <button id="pay-btn-yearly" onclick="switchPaySub('yearly', this)">Ετήσια Επισκόπηση</button>
+      <button id="pay-btn-payments" onclick="switchPaySub('payments', this)">Καταγραφή Πληρωμών</button>
+    </div>
+
+    <div id="pay-sub-monthly" class="card">
+      <h2>
+        <span>Μηνιαία Συγκεντρωτική Μισθοδοσίας</span>
+        <span style="display:flex; gap:8px; align-items:center;">
+          <input type="number" id="pm-year" value="2026" style="width:90px;" onchange="renderPayrollMonthly()" />
+          <select id="pm-period" style="width:160px;" onchange="renderPayrollMonthly()"></select>
+        </span>
+      </h2>
+      <div style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        Λογιστικό Υπόλοιπο = Λογιστικό − Κατάθεση &nbsp;|&nbsp; Πραγματικό Υπόλοιπο = Πραγματικό − (Κατάθεση + Μετρητά + Κάρτα)
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ονοματεπώνυμο</th>
+              <th class="num">Ποσό Λογιστικό</th>
+              <th class="num">Ποσό Πραγματικό</th>
+              <th class="num">Κατάθεση</th>
+              <th class="num">Μετρητά</th>
+              <th class="num">Κάρτα</th>
+              <th class="num">Υπόλοιπο Λογιστικό</th>
+              <th class="num">Υπόλοιπο Πραγματικό</th>
+            </tr>
+          </thead>
+          <tbody id="pm-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pay-sub-slip" class="card" style="display:none;">
+      <h2>
+        <span>Ατομικό Εκκαθαριστικό</span>
+        <button class="btn btn-primary btn-sm" onclick="printEmployeeSlipPDF()">⬇ Download PDF</button>
+      </h2>
+      <div class="form-grid" style="max-width:560px; margin-bottom:14px;">
+        <div><label>Εργαζόμενος</label><select id="psl-emp" onchange="renderPayrollSlip()"></select></div>
+        <div><label>Έτος</label><input type="number" id="psl-year" value="2026" onchange="renderPayrollSlip()" /></div>
+        <div><label>Μήνας</label><select id="psl-month" onchange="renderPayrollSlip()"></select></div>
+      </div>
+      <div id="psl-meta" style="margin-bottom:10px; font-size:0.86rem;"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ημερομηνία</th>
+              <th>Ημέρα</th>
+              <th>Κατάσταση / Εργασία</th>
+              <th>Ωράριο</th>
+              <th class="num">Ώρες</th>
+              <th class="num">Ημερήσια Αμοιβή (€)</th>
+            </tr>
+          </thead>
+          <tbody id="psl-body"></tbody>
+        </table>
+      </div>
+      <div class="kpi-grid-3" style="margin-top:14px; margin-bottom:0;">
+        <div class="kpi green"><div class="kpi-label">Συνολικό Πληρωτέο</div><div class="kpi-value" id="psl-total">0,00 €</div></div>
+        <div class="kpi amber"><div class="kpi-label">Πληρώθηκε</div><div class="kpi-value" id="psl-paid">0,00 €</div></div>
+        <div class="kpi dark"><div class="kpi-label">Υπόλοιπο</div><div class="kpi-value" id="psl-balance">0,00 €</div></div>
+      </div>
+    </div>
+
+    <div id="pay-sub-yearly" class="card" style="display:none;">
+      <h2>
+        <span>Ετήσια Επισκόπηση (12 Μήνες + ΔΠ, ΔΧ, ΕΑ, Άδεια)</span>
+        <span style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="number" id="py-year" value="2026" style="width:90px;" onchange="renderPayrollYearly()" />
+          <select id="py-emp" style="width:220px;" onchange="renderPayrollYearly()"></select>
+        </span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Περίοδος</th>
+              <th class="num">Λογιστικό</th>
+              <th class="num">Πραγματικό</th>
+              <th class="num">Κατάθεση</th>
+              <th class="num">Μετρητά</th>
+              <th class="num">Κάρτα</th>
+              <th class="num">Λογιστικό Υπόλοιπο</th>
+              <th class="num">Πραγματικό Υπόλοιπο</th>
+            </tr>
+          </thead>
+          <tbody id="py-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pay-sub-payments" class="card" style="display:none;">
+      <h3>Καταγραφή Πληρωμής Μισθοδοσίας (Ανεξάρτητη από το Ταμείο)</h3>
+      <form onsubmit="addPayrollPayment(event)" class="form-grid">
+        <div><label>Εργαζόμενος</label><select id="pp-emp" required></select></div>
+        <div><label>Έτος</label><input type="number" id="pp-year" value="2026" required /></div>
+        <div><label>Μήνας / Περίοδος</label><select id="pp-period" required></select></div>
+        <div><label>Ημ. Πληρωμής</label><input type="date" id="pp-date" required /></div>
+        <div>
+          <label>Τρόπος Πληρωμής</label>
+          <select id="pp-method" required>
+            <option value="Κατάθεση">Κατάθεση σε λογαριασμό</option>
+            <option value="Κάρτα">Κατάθεση σε κάρτα</option>
+            <option value="Μετρητά">Μετρητά</option>
+          </select>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Σύνδεση</button>
-        <div id="authMsg" class="msg err"></div>
+        <div><label>Ποσό (€)</label><input type="number" step="0.01" id="pp-amount" required /></div>
+        <div><label>Σημειώσεις</label><input type="text" id="pp-notes" /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Καταχώρηση</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Ημ. Πληρωμής</th><th>Εργαζόμενος</th><th>Περίοδος</th><th>Τρόπος</th><th class="num">Ποσό (€)</th><th>Σημειώσεις</th><th></th></tr></thead>
+          <tbody id="pp-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ΓΕΝΙΚΗ ΕΠΙΣΚΟΠΗΣΗ -->
+  <section id="tab-overview" class="tab-panel">
+    <div class="card">
+      <h2>
+        <span>Γενική Επισκόπηση Περιόδου</span>
+        <span style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="setOverviewPreset('curr')">Τρέχων Μήνας</button>
+          <button class="btn btn-secondary btn-sm" onclick="setOverviewPreset('prev')">Προηγ. Μήνας</button>
+          <button class="btn btn-secondary btn-sm" onclick="setOverviewPreset('2625')">Περίοδος 26–25</button>
+        </span>
+      </h2>
+      <div class="form-grid" style="max-width:480px;">
+        <div><label>Από</label><input type="date" id="ov-from" onchange="renderOverview()" /></div>
+        <div><label>Έως</label><input type="date" id="ov-to" onchange="renderOverview()" /></div>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi dark"><div class="kpi-label">Παρόντες (Βάρδιες)</div><div class="kpi-value" id="ov-present">0</div><div class="kpi-sub" id="ov-present-sub">—</div></div>
+      <div class="kpi amber"><div class="kpi-label">Άδειες (Ημέρες)</div><div class="kpi-value" id="ov-leaves">0</div><div class="kpi-sub" id="ov-leaves-sub">—</div></div>
+      <div class="kpi green"><div class="kpi-label">Εκτιμώμενα Έσοδα (€)</div><div class="kpi-value" id="ov-rev">0,00 €</div><div class="kpi-sub">Χωρίς την ΕΠΙΒΛΕΨΗ</div></div>
+      <div class="kpi red"><div class="kpi-label">Λειτουργικά Έξοδα (€)</div><div class="kpi-value" id="ov-exp">0,00 €</div><div class="kpi-sub" id="ov-exp-sub">Μισθοδοσία: 0,00 €<br>Μηχανήματα: 0,00 €</div></div>
+      <div class="kpi"><div class="kpi-label">Καθαρό Αποτέλεσμα</div><div class="kpi-value" id="ov-net">0,00 €</div><div class="kpi-sub" id="ov-net-sub">Περιθώριο: 0%</div></div>
+      <div class="kpi red"><div class="kpi-label">Ανεξόφλητα Τιμολόγια</div><div class="kpi-value" id="ov-unpaid-inv">0,00 €</div><div class="kpi-sub">Σύνολο προμηθευτών</div></div>
+    </div>
+    <div class="card">
+      <h3>Ανάλυση ανά Εργασία (JOB)</h3>
+      <div class="table-wrap">
+        <table><thead><tr><th>Εργασία</th><th class="num">Βάρδιες</th><th class="num">Ώρες</th><th class="num">Εκτιμ. Έσοδο (€)</th></tr></thead><tbody id="ov-job-table"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. ΠΛΕΓΜΑ ΜΗΝΑ -->
+  <section id="tab-matrix" class="tab-panel">
+    <div class="card">
+      <h2>Συγκεντρωτική Επισκόπηση Μήνα</h2>
+      <div class="form-grid" style="max-width:650px;">
+        <div><label>Μήνας</label><select id="mx-month" onchange="renderMatrix()"></select></div>
+        <div><label>Έτος</label><input type="number" id="mx-year" value="2026" onchange="renderMatrix()" /></div>
+        <div><label>Εργαζόμενος</label><select id="mx-emp" onchange="renderMatrix()"></select></div>
+        <div><label>Εμφάνιση</label><select id="mx-mode" onchange="renderMatrix()"><option value="all">Όλα</option><option value="leaves">Μόνο Άδειες</option></select></div>
+      </div>
+    </div>
+    <div class="card"><div class="table-wrap"><table class="matrix-table" id="matrix-table"></table></div></div>
+  </section>
+
+  <!-- 5. ΒΕΚ & ΔΕΛΤΙΑ -->
+  <section id="tab-docs" class="tab-panel">
+    <div class="card">
+      <h2>Έκδοση Παραστατικών</h2>
+      <div class="form-grid">
+        <div><label>Μήνας Αναφοράς</label><input type="month" id="doc-month" onchange="applyBillingCycleDates()" /></div>
+        <div><label>Επιλογή Εργασίας (JOB)</label><select id="doc-job" onchange="applyBillingCycleDates()"></select></div>
+        <div><label>Από Ημερομηνία</label><input type="date" id="doc-from" /></div>
+        <div><label>Έως Ημερομηνία</label><input type="date" id="doc-to" /></div>
+      </div>
+      <div id="doc-cycle-hint" style="font-size:0.78rem; color:var(--accent); font-weight:600; margin-top:6px;"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+        <button class="btn btn-primary" onclick="printBEK()">ΒΕΚ</button>
+        <button class="btn btn-dark" onclick="printDailyTimesheets()">Απολογιστικά Δελτία</button>
+        <button class="btn btn-dark" onclick="printKTAE()">ΒΕΚ ΚΤΑΕ</button>
+        <button class="btn btn-dark" onclick="printAllWeighBEKs()">ΒΕΚ Καθαρισμών</button>
+        <button class="btn btn-dark" onclick="printPortPDF()">ΒΕΚ Λιμανιού</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. GATE LOG -->
+  <section id="tab-gatelog" class="tab-panel">
+    <div class="card">
+      <h2>Αντιπαραβολή με Gate Log ΤΙΤΑΝ</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <input type="file" id="gl-file-input" accept=".xlsx,.xls,.csv" style="width:auto;" onchange="handleGateLogFile(event)" />
+        <button class="btn btn-secondary" onclick="document.getElementById('gl-results').innerHTML='';">Καθαρισμός</button>
+      </div>
+      <div id="gl-status" style="margin-top:8px; font-size:0.84rem; color:var(--primary); font-weight:600;"></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ημερομηνία</th><th>Εργαζόμενος</th><th>Κατάσταση</th><th>Δικό μου</th><th>Gate Log</th><th>Ενέργεια</th></tr></thead>
+          <tbody id="gl-results"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. ΠΡΟΜΗΘΕΥΤΕΣ -->
+  <section id="tab-suppliers" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi red"><div class="kpi-label">Γενικό Σύνολο Ανεξόφλητων</div><div class="kpi-value" id="sup-global-unpaid">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Σύνολο Φίλτρου</div><div class="kpi-value" id="sup-filt-total">0,00 €</div></div>
+      <div class="kpi green"><div class="kpi-label">Εξοφλημένα (Φίλτρο)</div><div class="kpi-value" id="sup-filt-paid">0,00 €</div></div>
+      <div class="kpi amber"><div class="kpi-label">Ανεξόφλητα (Φίλτρο)</div><div class="kpi-value" id="sup-filt-unpaid">0,00 €</div></div>
+    </div>
+    <div class="card">
+      <h2>
+        <span>Καταχώρηση Τιμολογίου Προμηθευτή</span>
+        <span style="display:flex; flex-wrap:wrap; gap:6px;">
+          <input type="file" id="ocr-cam-input" accept="image/*" capture="environment" style="display:none;" onchange="handleOcrUpload(event, 'cam')" />
+          <input type="file" id="ocr-file-input" accept="image/*,.pdf" style="display:none;" onchange="handleOcrUpload(event, 'file')" />
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('ocr-cam-input').click()">📷 Σάρωση από Κάμερα</button>
+          <button type="button" class="btn btn-dark" onclick="document.getElementById('ocr-file-input').click()">📎 Ανέβασμα PDF/JPG</button>
+        </span>
+      </h2>
+      <form onsubmit="addInvoice(event)" class="form-grid">
+        <div><label>Ημερομηνία</label><input type="date" id="inv-date" required /></div>
+        <div><label>Προμηθευτής</label><input type="text" id="inv-sup" list="sup-list" required /><datalist id="sup-list"></datalist></div>
+        <div><label>Αρ. Παραστατικού</label><input type="text" id="inv-num" /></div>
+        <div><label>Τελική Πληρωτέα Τιμή (€)</label><input type="number" step="0.01" id="inv-amount" required /></div>
+        <div><label>Κωδικός Συναλλαγής</label><input type="text" id="inv-tx" placeholder="Κενό = Ανεξόφλητο" /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Καταχώρηση</button></div>
+      </form>
+      <div id="inv-pending-photo-wrap" style="display:none; margin-top:8px; font-size:0.8rem; color:var(--accent);">
+        ✓ Συνημμένο αρχείο έτοιμο για αποθήκευση. <button class="btn btn-secondary btn-sm" onclick="clearPendingInvPhoto()">Αφαίρεση</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>
+        <span>Λίστα Τιμολογίων</span>
+        <span style="display:flex; gap:8px;">
+          <select id="sup-filter-name" onchange="renderInvoices()" style="width:auto;"></select>
+          <select id="sup-filter-status" onchange="renderInvoices()" style="width:auto;">
+            <option value="all">Όλα</option><option value="unpaid">Ανεξόφλητα</option><option value="paid">Εξοφλημένα</option>
+          </select>
+        </span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ημερομηνία</th><th>Προμηθευτής</th><th>Αρ. Παραστ.</th><th class="num">Ποσό (€)</th><th>Κατάσταση</th><th>Κωδικός Συν.</th><th>Αρχείο</th><th></th></tr></thead>
+          <tbody id="invoices-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. ΤΑΜΕΙΟ -->
+  <section id="tab-cashbox" class="tab-panel">
+    <div class="kpi-grid">
+      <div class="kpi green"><div class="kpi-label">Σύνολο Χρεώσεων (Έσοδα)</div><div class="kpi-value" id="cb-in">0,00 €</div></div>
+      <div class="kpi red"><div class="kpi-label">Σύνολο Πιστώσεων (Έξοδα)</div><div class="kpi-value" id="cb-out">0,00 €</div></div>
+      <div class="kpi dark"><div class="kpi-label">Τρέχον Υπόλοιπο Ταμείου</div><div class="kpi-value" id="cb-bal">0,00 €</div></div>
+    </div>
+    <div class="card">
+      <h3>Νέα Κίνηση Ταμείου</h3>
+      <form onsubmit="addCashEntry(event)" class="form-grid">
+        <div><label>Ημερομηνία</label><input type="date" id="cb-date" required /></div>
+        <div><label>Τύπος</label><select id="cb-type"><option value="OUT">Πίστωση (Έξοδο / Μικροέξοδο)</option><option value="IN">Χρέωση (Έσοδο / Είσπραξη)</option></select></div>
+        <div style="grid-column: span 2;"><label>Περιγραφή</label><input type="text" id="cb-desc" required /></div>
+        <div><label>Ποσό (€)</label><input type="number" step="0.01" id="cb-amount" required /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Καταχώρηση</button></div>
+      </form>
+      <div class="table-wrap" style="margin-top:14px;">
+        <table>
+          <thead><tr><th>Ημερομηνία</th><th>Περιγραφή</th><th class="num">Χρέωση (€)</th><th class="num">Πίστωση (€)</th><th class="num">Υπόλοιπο (€)</th><th></th></tr></thead>
+          <tbody id="cashbox-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. ΣΤΟΛΟΣ -->
+  <section id="tab-fleet" class="tab-panel">
+    <div class="card">
+      <h3>Προσθήκη Νέου Μηχανήματος / Οχήματος</h3>
+      <form onsubmit="addMachine(event)" class="form-grid">
+        <div><label>Όνομα / Πινακίδα</label><input type="text" id="mc-name" required /></div>
+        <div><label>Αμοιβή (€/ώρα)</label><input type="number" step="0.01" id="mc-rev" required /></div>
+        <div><label>Κόστος χρήσης (€/ώρα)</label><input type="number" step="0.01" id="mc-cost" required /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
       </form>
     </div>
-  </div>
+    <div id="fleet-list"></div>
+  </section>
 
-  <!-- MAIN APP -->
-  <div id="appScreen" class="app hidden">
-    <aside id="sidebar" class="sidebar">
-      <div class="brand">ΔΙΑΒΑΣΗ</div>
-      <nav id="navMenu" class="nav"></nav>
-      <div class="sidebar-foot">
-        <div id="userInfo" style="margin-bottom:8px; font-weight:600; color:#fff;"></div>
-        <button id="btnEnablePush" class="btn btn-ghost btn-sm" style="width:100%; justify-content:center; margin-bottom:6px;">Ενεργοποίηση Ειδοποιήσεων</button>
-        <button id="btnLogout" class="btn btn-danger btn-sm" style="width:100%; justify-content:center;">Αποσύνδεση</button>
+  <!-- 10. ΑΔΕΙΕΣ (Supabase leave_requests) -->
+  <section id="tab-leaves" class="tab-panel">
+    <div id="leave-request-card" class="card">
+      <h3>Νέο Αίτημα Κανονικής Άδειας</h3>
+      <form onsubmit="submitLeaveRequest(event)" class="form-grid">
+        <div><label>Από</label><input type="date" id="lv-start" required /></div>
+        <div><label>Έως</label><input type="date" id="lv-end" required /></div>
+        <div style="grid-column: span 2;"><label>Σημειώσεις</label><input type="text" id="lv-notes" placeholder="Προαιρετικά..." /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Υποβολή Αιτήματος</button></div>
+      </form>
+      <div id="lv-msg" style="margin-top:8px; font-size:0.84rem; font-weight:600;"></div>
+    </div>
+    <div class="card">
+      <h3 id="leaves-table-title">Αιτήματα Αδειών</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Εργαζόμενος</th><th>Από</th><th>Έως</th><th>Ημέρες</th><th>Κατάσταση</th><th>Ενέργεια</th></tr></thead>
+          <tbody id="leaves-body"></tbody>
+        </table>
       </div>
-    </aside>
+    </div>
+  </section>
 
-    <div class="main">
-      <header class="topbar">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <button id="btnMenu" class="btn btn-ghost btn-sm">☰</button>
-          <span class="mobile-brand">ΔΙΑΒΑΣΗ</span>
-          <strong id="pageTitle" style="font-size:16px;"></strong>
+  <!-- 11. ΥΛΙΚΟ (με YouTube embed) -->
+  <section id="tab-materials" class="tab-panel">
+    <div id="mat-add-card" class="card">
+      <h3>Προσθήκη Αρχείου / Εγγράφου / Βίντεο</h3>
+      <form onsubmit="addMaterial(event)" class="form-grid">
+        <div style="grid-column: span 2;"><label>Τίτλος</label><input type="text" id="mat-title" placeholder="π.χ. Πολιτική Εταιρείας" required /></div>
+        <div>
+          <label>Πρόσβαση</label>
+          <select id="mat-visibility">
+            <option value="Δημόσιο">Δημόσιο</option>
+            <option value="Εσωτερικό">Εσωτερικό (Προσωπικό)</option>
+          </select>
         </div>
-        <span id="roleBadge" class="badge pending"></span>
-      </header>
+        <div><label>Επιλογή Αρχείου (PDF/Εικόνα)</label><input type="file" id="mat-file" accept=".pdf,image/*,.doc,.docx,.xlsx" /></div>
+        <div style="grid-column: span 2;"><label>ή Σύνδεσμος / YouTube Video URL</label><input type="url" id="mat-url" placeholder="https://youtube.com/watch?v=... ή https://..." /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Διαθέσιμο Υλικό</h3>
+      <div id="materials-list"></div>
+    </div>
+  </section>
 
-      <main id="content" class="content"></main>
+  <!-- 12. ΠΡΟΣΩΠΙΚΟ & ΤΙΜΕΣ -->
+  <section id="tab-master" class="tab-panel">
+    <div class="card">
+      <h2>
+        <span>Προσωπικό (Αμοιβές &amp; Στοιχεία HR)</span>
+        <button class="btn btn-primary btn-sm" onclick="openEmpModal(null)">+ Νέος Εργαζόμενος</button>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ονοματεπώνυμο</th><th>Τύπος</th><th class="num">Βασικό (€)</th><th class="num">Υπερ. (€/ω)</th><th>Πρόγραμμα</th><th>Τηλέφωνο</th><th>Email</th><th></th></tr></thead>
+          <tbody id="master-emp-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Τιμοκατάλογος Εργασιών (JOBs)</h3>
+      <form onsubmit="addJob(event)" class="form-grid" style="margin-bottom:12px;">
+        <div><label>Όνομα Εργασίας (JOB)</label><input type="text" id="jb-name" required /></div>
+        <div><label>Μονάδα</label><select id="jb-unit"><option value="€/ώρα">€/ώρα</option><option value="€/τόνο">€/τόνο</option><option value="€/εκτέλεση">€/εκτέλεση</option><option value="€/μήνα">€/μήνα</option></select></div>
+        <div><label>Τιμή (€)</label><input type="number" step="0.01" id="jb-price" required /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">+ Προσθήκη</button></div>
+      </form>
+      <div class="table-wrap">
+        <table><thead><tr><th>Εργασία</th><th>Μονάδα</th><th class="num">Τιμή (€)</th><th></th></tr></thead><tbody id="master-job-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13. ΡΥΘΜΙΣΕΙΣ -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="card">
+      <h3>Στοιχεία Εταιρείας (Footer των ΒΕΚ)</h3>
+      <form onsubmit="saveCompanySettings(event)" class="form-grid">
+        <div style="grid-column: span 2;"><label>Επωνυμία</label><input type="text" id="set-name" /></div>
+        <div style="grid-column: span 2;"><label>Διεύθυνση</label><input type="text" id="set-addr" /></div>
+        <div><label>ΑΦΜ</label><input type="text" id="set-afm" /></div>
+        <div><label>ΔΟΥ</label><input type="text" id="set-doy" /></div>
+        <div><label>Τηλέφωνο</label><input type="text" id="set-tel" /></div>
+        <div><label>Κινητό</label><input type="text" id="set-mob" /></div>
+        <div><label>Email</label><input type="email" id="set-email" /></div>
+        <div><button type="submit" class="btn btn-primary" style="width:100%;">💾 Αποθήκευση</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Επίσημες Πληρωτέες Αργίες Κράτους (YYYY-MM-DD, μία ανά γραμμή)</h3>
+      <textarea id="set-holidays" rows="5"></textarea>
+      <button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="saveHolidays()">💾 Αποθήκευση Αργιών</button>
+    </div>
+    <div class="card">
+      <h3>Λογότυπο (ΔΒ) &amp; Υπογραφή Εργολάβου</h3>
+      <div class="form-grid">
+        <div><label>Ανέβασμα Λογότυπου</label><input type="file" accept="image/*" onchange="uploadBrandImg('logo', event)" /><div id="set-logo-preview" style="margin-top:8px;"></div></div>
+        <div><label>Ανέβασμα Υπογραφής</label><input type="file" accept="image/*" onchange="uploadBrandImg('sig', event)" /><div id="set-sig-preview" style="margin-top:8px;"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Αντίγραφο Ασφαλείας (Backup / Restore JSON)</h3>
+      <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <button class="btn btn-dark" onclick="exportBackup()">⬇ Εξαγωγή Backup (.json)</button>
+        <input type="file" id="import-backup-input" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        <button class="btn btn-primary" onclick="document.getElementById('import-backup-input').click()">⬆ Εισαγωγή Backup (.json)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14. ΤΑ ΣΤΟΙΧΕΙΑ ΜΟΥ (Supabase employees) -->
+  <section id="tab-myprofile" class="tab-panel">
+    <div class="callout">
+      Είστε υποχρεωμένοι να ενημερώσετε άμεσα την εταιρία για οποιαδήποτε αλλαγή προκύψει μελλοντικά στα προσωπικά σας στοιχεία.
+    </div>
+    <form id="myprofile-form" class="card" onsubmit="saveMyProfile(event)">
+      <h3>Βασικά &amp; Ταυτοποιητικά Στοιχεία</h3>
+      <div class="form-grid">
+        <div><label>Ονοματεπώνυμο *</label><input name="full_name" id="mp-full_name" /></div>
+        <div><label>Όνομα Πατρός</label><input name="father_name" /></div>
+        <div><label>Όνομα Μητρός</label><input name="mother_name" /></div>
+        <div><label>Ημερομηνία Γέννησης</label><input type="date" name="birth_date" /></div>
+        <div><label>Τόπος Γέννησης</label><input name="birth_place" /></div>
+        <div><label>Εθνικότητα</label><input name="nationality" /></div>
+        <div><label>ΑΦΜ</label><input name="afm" /></div>
+        <div><label>ΑΜΚΑ</label><input name="amka" /></div>
+        <div><label>ΑΜΑ</label><input name="ama" /></div>
+        <div><label>Προσωπικός Αριθμός</label><input name="personal_number" /></div>
+        <div><label>Αριθμός Ταυτότητας / Διαβατηρίου</label><input name="id_number" /></div>
+        <div><label>Ημερομηνία Έκδοσης Ταυτότητας</label><input type="date" name="id_issue_date" /></div>
+        <div><label>Οικογενειακή Κατάσταση</label>
+          <select name="marital_status">
+            <option>Άγαμος/η</option><option>Έγγαμος/η</option><option>Διαζευγμένος/η</option><option>Χήρος/α</option>
+          </select>
+        </div>
+        <div><label>Αριθμός Τέκνων</label><input type="number" min="0" name="children_count" value="0" /></div>
+      </div>
+
+      <h3 style="margin-top:16px;">Επικοινωνία &amp; Έκτακτη Ανάγκη</h3>
+      <div class="form-grid">
+        <div style="grid-column: span 2;"><label>Διεύθυνση Κατοικίας</label><input name="address" /></div>
+        <div><label>Ταχυδρομικός Κώδικας</label><input name="postal_code" /></div>
+        <div><label>Πόλη / Περιοχή</label><input name="city" /></div>
+        <div><label>Κινητό Τηλέφωνο</label><input name="mobile_phone" /></div>
+        <div><label>Σταθερό Τηλέφωνο</label><input name="landline_phone" /></div>
+        <div style="grid-column: span 2;"><label>Email</label><input type="email" name="email" /></div>
+        <div><label>Όνομα Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_name" /></div>
+        <div><label>Τηλέφωνο Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_phone" /></div>
+      </div>
+
+      <h3 style="margin-top:16px;">Εκπαίδευση &amp; Άδεια Οδήγησης</h3>
+      <div class="form-grid">
+        <div><label>Επίπεδο Εκπαίδευσης</label>
+          <select name="education_level">
+            <option>Υποχρεωτική</option><option>Λύκειο</option><option>ΙΕΚ / Τεχνική</option><option>ΑΕΙ / ΤΕΙ</option><option>Μεταπτυχιακό</option>
+          </select>
+        </div>
+        <div><label>Αντικείμενο Σπουδών</label><input name="field_of_study" /></div>
+        <div><label>Άδεια Οδήγησης</label><input name="drivers_license" placeholder="π.χ. Β, Γ, Δ" /></div>
+        <div><label>Ημερομηνία Λήξης Άδειας</label><input type="date" name="license_expiry" /></div>
+      </div>
+      <div style="margin-top:16px;">
+        <button type="submit" class="btn btn-primary">💾 Αποθήκευση Αλλαγών</button>
+        <span id="mp-msg" style="margin-left:10px; font-size:0.84rem; font-weight:600; color:var(--success);"></span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<!-- MODAL: ΕΡΓΑΖΟΜΕΝΟΣ -->
+<div id="emp-modal" class="modal-backdrop">
+  <div class="modal">
+    <h3><span id="emp-modal-title">Καρτέλα Εργαζομένου</span><button class="btn btn-secondary btn-sm" onclick="closeModal('emp-modal')">✕</button></h3>
+    <form onsubmit="saveEmployeeModal(event)">
+      <input type="hidden" id="em-id" />
+      <div class="form-grid">
+        <div style="grid-column: span 2;"><label>Ονοματεπώνυμο</label><input type="text" id="em-name" required /></div>
+        <div><label>Καθεστώς</label><select id="em-type"><option value="ΗΜΕΡΟΜΗΣΘΙΟ">ΗΜΕΡΟΜΗΣΘΙΟ</option><option value="ΜΙΣΘΟΣ">ΜΙΣΘΟΣ</option></select></div>
+        <div><label>Ημερομίσθιο / Μισθός (€)</label><input type="number" step="0.01" id="em-rate" required /></div>
+        <div><label>Υπερωρία (€/ώρα)</label><input type="number" step="0.01" id="em-ot" value="5" /></div>
+        <div><label>Πρόγραμμα</label><select id="em-sched"><option value="5ΗΜΕΡΟ">5ΗΜΕΡΟ</option><option value="6ΗΜΕΡΟ">6ΗΜΕΡΟ</option></select></div>
+        <div><label>Ετήσιες Άδειες</label><input type="number" id="em-leave" value="20" /></div>
+        <div><label>Τηλέφωνο</label><input type="text" id="em-phone" /></div>
+        <div style="grid-column: span 2;"><label>Email</label><input type="email" id="em-email" /></div>
+        <div style="grid-column: span 2;"><label>Διεύθυνση Κατοικίας</label><input type="text" id="em-addr" /></div>
+        <div><label>ΑΦΜ</label><input type="text" id="em-afm" /></div>
+        <div><label>ΑΜΚΑ</label><input type="text" id="em-amka" /></div>
+        <div><label>Ειδικότητα</label><input type="text" id="em-role" /></div>
+        <div><label>Ημ. Πρόσληψης</label><input type="date" id="em-hired" /></div>
+        <div style="grid-column: span 2;"><label>IBAN / Τράπεζα</label><input type="text" id="em-iban" /></div>
+        <div style="grid-column: span 2;"><label>Σημειώσεις</label><textarea id="em-notes" rows="2"></textarea></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('emp-modal')">Ακύρωση</button>
+        <button type="submit" class="btn btn-primary">💾 Αποθήκευση</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: OCR -->
+<div id="ocr-modal" class="modal-backdrop">
+  <div class="modal">
+    <h3><span>Έλεγχος Σάρωσης Τιμολογίου (OCR)</span><button class="btn btn-secondary btn-sm" onclick="closeModal('ocr-modal')">✕</button></h3>
+    <div id="ocr-status" style="font-size:0.85rem; color:var(--primary); font-weight:600; margin-bottom:10px;">⏳ Γίνεται ανάγνωση...</div>
+    <div style="text-align:center; margin-bottom:12px;"><img id="ocr-img-preview" class="ocr-preview-img" /></div>
+    <div class="form-grid">
+      <div><label>Ημερομηνία</label><input type="date" id="ocr-date" /></div>
+      <div><label>Προμηθευτής</label><input type="text" id="ocr-sup" list="sup-list" /></div>
+      <div><label>Αρ. Παραστατικού</label><input type="text" id="ocr-num" /></div>
+      <div><label>Τελική Πληρωτέα Τιμή (€)</label><input type="number" step="0.01" id="ocr-amount" /></div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; margin-top:16px;">
+      <button type="button" class="btn btn-warning" onclick="ocrRetry()">🔄 Προσπάθησε ξανά</button>
+      <button type="button" class="btn btn-secondary" onclick="ocrManual()">✍️ Χειροκίνητη Καταχώρηση</button>
+      <button type="button" class="btn btn-success" onclick="ocrConfirm()">✅ Επιβεβαίωση &amp; Καταχώρηση</button>
     </div>
   </div>
+</div>
 
-  <script>
-    const SUPABASE_URL = 'https://ohrwljhovqfrkwruqaor.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_PRLvdjilcSiZs9LJ_h771Q_Vqh10evQ';
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+<div id="print-area"></div>
 
-    let state = { user: null, profile: null, employee: null, tab: null };
+<script>
+const SUPABASE_URL = 'https://ohrwljhovqfrkwruqaor.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_PRLvdjilcSiZs9LJ_h771Q_Vqh10evQ';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const TABS = [
-      { id: 'daily',      label: '1. Ημερήσιο Κέντρο',    roles: ['admin', 'supervisor'] },
-      { id: 'payroll',    label: '2. Μισθοδοσία',         roles: ['admin', 'supervisor', 'staff'] },
-      { id: 'overview',   label: '3. Γενική Επισκόπηση',  roles: ['admin'] },
-      { id: 'grid',       label: '4. Πλέγμα Μήνα',        roles: ['admin', 'supervisor'] },
-      { id: 'bek',        label: '5. ΒΕΚ & Δελτία',       roles: ['admin'] },
-      { id: 'gate',       label: '6. Gate Log',           roles: ['admin'] },
-      { id: 'suppliers',  label: '7. Προμηθευτές',        roles: ['admin'] },
-      { id: 'cash',       label: '8. Ταμείο',             roles: ['admin'] },
-      { id: 'fleet',      label: '9. Στόλος',             roles: ['admin'] },
-      { id: 'leaves',     label: '10. Άδειες',            roles: ['admin', 'supervisor', 'staff'] },
-      { id: 'materials',  label: '11. Υλικό',             roles: ['admin', 'supervisor', 'staff'] },
-      { id: 'staff_cfg',  label: '12. Προσωπικό & Τιμές', roles: ['admin'] },
-      { id: 'settings',   label: '13. Ρυθμίσεις',         roles: ['admin'] },
-      { id: 'my_profile', label: 'Τα Στοιχεία μου',       roles: ['admin', 'supervisor', 'staff'] }
-    ];
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+let authState = { user: null, profile: null, employee: null, role: 'staff' };
 
-    document.getElementById('loginForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('loginEmail').value.trim();
-      const password = document.getElementById('loginPass').value;
-      const msg = document.getElementById('authMsg');
-      msg.textContent = '';
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) msg.textContent = 'Λάθος email ή κωδικός πρόσβασης.';
-      else initSession();
+const STORAGE_KEY = 'diavash_app_v5';
+const MONTHS_GR = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const PAY_PERIODS = [
+  ...MONTHS_GR.map((label, i) => ({ key: String(i+1).padStart(2,'0'), label, isMonth: true, monthNum: i+1 })),
+  { key: 'ΔΠ', label: 'ΔΠ', isMonth: false },
+  { key: 'ΔΧ', label: 'ΔΧ', isMonth: false },
+  { key: 'ΕΑ', label: 'ΕΑ', isMonth: false },
+  { key: 'Άδεια', label: 'Άδεια', isMonth: false }
+];
+const JOB_LOC_MAP = {
+  'ΜΤ': ['ΚΑΘΑΡΙΣΜΟΣ', 'ΜΤ'],
+  'ΣΠΑΣΤΗΡΑΣ': ['ΚΑΘΑΡΙΣΜΟΣ', 'ΣΠΑΣΤΗΡΑΣ'],
+  'ΜΧ': ['ΚΑΘΑΡΙΣΜΟΣ', 'ΜΧ'],
+  'ΕΝΑΛΛΑΚΤΙΚΑ': ['ΚΑΘΑΡΙΣΜΟΣ', 'ΤΜΗΜΑ ΕΝΑΛΛΑΚΤΙΚΩΝ ΚΑΥΣΙΜΩΝ'],
+  'ΔΟΚΙΜΕΣ ΚΑΙ ΜΕΤΡΗΣΕΙΣ': ['ΔΟΚΙΜΕΣ ΚΑΙ ΜΕΤΡΗΣΕΙΣ', 'ΧΗΜΕΙΟ'],
+  'ΒΟΗΘΟΣ ΑΝΑΛΥΤΗ': ['ΒΟΗΘΟΣ ΑΝΑΛΥΤΗ', 'ΕΡΓΑΣΤΗΡΙΟ ΦΥΣΙΚΩΝ ΔΟΚΙΜΩΝ'],
+  'ΟΙΚΟΔΟΜΙΚΑ': ['ΟΙΚΟΔΟΜΙΚΑ', 'ΕΡΓΟΣΤΑΣΙΟ ΘΕΣΣΑΛΟΝΙΚΗΣ'],
+  'ΡΥΘΜΙΣΗ ΚΥΚΛΟΦΟΡΙΑΣ': ['ΡΥΘΜΙΣΗ ΚΥΚΛΟΦΟΡΙΑΣ', 'ΣΙΛΟ Χ3']
+};
+
+const defaultState = {
+  company: {
+    name: '"ΔΙΑΒΑΣΗ" ΚΑΡΑΜΠΑΤΖΑΚΗ Μ. & ΣΙΑ Ο.Ε. | ΟΙΚΟΔΟΜΙΚΑ - ΒΙΟΜΗΧΑΝΙΚΑ ΕΡΓΑ',
+    addr: 'Ναυάρχου Βότση 6, 56429 Θεσσαλονίκη',
+    afm: '082222778', doy: 'ΚΕΦΟΔΕ Θεσσαλονίκης',
+    tel: '2316 011 011', mob: '6932 429 613', email: 'info@diavash.org',
+    logoData: '', sigData: ''
+  },
+  holidays: ['2026-01-01','2026-01-06','2026-02-23','2026-03-25','2026-04-12','2026-04-13','2026-05-01','2026-06-01','2026-08-15','2026-10-28','2026-12-25','2026-12-26'],
+  employees: [
+    { id: 'e1', name: 'ΑΛΕΞΑΝΙΑΝ ΑΡΜΕΝ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 46, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e2', name: 'ΑΛΕΞΑΝΙΑΝ ΠΑΥΛΟΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 37.39, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e3', name: 'ΠΑΠΑΔΟΠΟΥΛΟΣ ΓΕΩΡΓΙΟΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 45, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e4', name: 'ΜΕΡΤΖΑΝΗΣ ΑΝΤΩΝΙΟΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 55, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e5', name: 'ΜΙΧΑΗΛΙΔΗΣ ΙΩΑΝΝΗΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 40, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e6', name: 'ΣΙΔΗΡΟΠΟΥΛΟΣ ΝΙΚΟΛΑΟΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 45, ot: 5, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e7', name: 'ΠΙΝΟ ΦΡΕΝΤΥ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 42, ot: 6, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e8', name: 'ΓΑΒΡΙΗΛΙΔΗΣ ΟΡΕΣΤΗΣ', type: 'ΗΜΕΡΟΜΗΣΘΙΟ', rate: 50, ot: 6, sched: '5ΗΜΕΡΟ', annualLeave: 20 },
+    { id: 'e9', name: 'ΛΑΓΟΣ ΑΘΑΝΑΣΙΟΣ', type: 'ΜΙΣΘΟΣ', rate: 1200, ot: 7.5, sched: '5ΗΜΕΡΟ', annualLeave: 20 }
+  ],
+  jobs: [
+    { id: 'j0', name: 'ΕΠΙΒΛΕΨΗ', unit: 'Εσωτερική', price: 0 },
+    { id: 'j1', name: 'ΜΤ', unit: '€/ώρα', price: 13.50 },
+    { id: 'j2', name: 'ΣΠΑΣΤΗΡΑΣ', unit: '€/ώρα', price: 13.50 },
+    { id: 'j3', name: 'ΜΧ', unit: '€/ώρα', price: 13.50 },
+    { id: 'j4', name: 'ΕΝΑΛΛΑΚΤΙΚΑ', unit: '€/ώρα', price: 13.50 },
+    { id: 'j5', name: 'ΒΟΗΘΟΣ ΑΝΑΛΥΤΗ', unit: '€/ώρα', price: 15.00 },
+    { id: 'j6', name: 'ΔΟΚΙΜΕΣ ΚΑΙ ΜΕΤΡΗΣΕΙΣ', unit: '€/ώρα', price: 11.50 },
+    { id: 'j7', name: 'ΡΥΘΜΙΣΗ ΚΥΚΛΟΦΟΡΙΑΣ', unit: '€/ώρα', price: 11.13 },
+    { id: 'j8', name: 'ΟΙΚΟΔΟΜΙΚΑ', unit: '€/ώρα', price: 13.50 },
+    { id: 'j9', name: 'ΚΤΑΕ', unit: '€/μήνα', price: 5000.00 },
+    { id: 'j10', name: 'ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ', unit: '€/εκτέλεση', price: 325.00 },
+    { id: 'j11', name: 'ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ', unit: '€/ώρα', price: 25.00 }
+  ],
+  machines: [
+    { id: 'm1', name: 'Φορτωτάκι', rev: 45, cost: 22, docs: [] },
+    { id: 'm2', name: 'Φορτηγό', rev: 55, cost: 28, docs: [] }
+  ],
+  shifts: [], machineLogs: [], weighLogs: [], portShips: [], portWork: [],
+  invoices: [], cashbox: [], materials: [], lagosRemovedDates: [],
+  payrollAccounting: {}, payrollPayments: []
+};
+
+let state = loadState();
+let pendingInvPhoto = '';
+let lastOcrSource = 'cam';
+let timeOptsCache = [];
+let syncTimer = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('diavash_app_v4') || localStorage.getItem('diavash_app_v3') || localStorage.getItem('diavash_app_v2');
+    if (!raw) return structuredClone(defaultState);
+    const p = JSON.parse(raw);
+    const merged = { ...structuredClone(defaultState), ...p, company: { ...defaultState.company, ...(p.company || {}) } };
+    merged.jobs.forEach(j => {
+      if (j.name.toLowerCase().includes('σύνδεση')) j.name = 'ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ';
+      if (j.name.toLowerCase().includes('απολογιστική ολθ')) j.name = 'ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ';
     });
+    return merged;
+  } catch { return structuredClone(defaultState); }
+}
 
-    document.getElementById('btnLogout').addEventListener('click', async () => {
-      await sb.auth.signOut();
-      location.reload();
-    });
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (authState.role === 'admin' && authState.user) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(async () => {
+      try {
+        await sb.from('app_state').upsert({ key: 'main', data: state, updated_at: new Date().toISOString() });
+      } catch {}
+    }, 600);
+  }
+}
 
-    document.getElementById('btnMenu').addEventListener('click', () => {
-      document.getElementById('sidebar').classList.toggle('open');
-    });
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-pass').value;
+  document.getElementById('login-err').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) document.getElementById('login-err').textContent = 'Λάθος email ή κωδικός πρόσβασης.';
+  else await initAuth();
+}
 
-    document.getElementById('btnEnablePush').addEventListener('click', async () => {
-      if (!('Notification' in window)) return alert('Ο browser δεν υποστηρίζει ειδοποιήσεις.');
-      const perm = await Notification.requestPermission();
-      alert(perm === 'granted' ? 'Οι ειδοποιήσεις ενεργοποιήθηκαν!' : 'Δεν δόθηκε άδεια ειδοποιήσεων.');
-    });
+async function handleLogout() {
+  await sb.auth.signOut();
+  location.reload();
+}
 
-    async function initSession() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) {
-        document.getElementById('authScreen').classList.remove('hidden');
-        document.getElementById('appScreen').classList.add('hidden');
-        return;
-      }
-      state.user = session.user;
-      const { data: prof } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-      state.profile = prof || { role: 'staff', full_name: session.user.email, email: session.user.email };
-      const { data: emp } = await sb.from('employees').select('*').eq('user_id', session.user.id).maybeSingle();
-      state.employee = emp;
+async function enableNotifications() {
+  if (!('Notification' in window)) return alert('Ο browser δεν υποστηρίζει ειδοποιήσεις.');
+  const perm = await Notification.requestPermission();
+  alert(perm === 'granted' ? 'Οι ειδοποιήσεις ενεργοποιήθηκαν!' : 'Δεν δόθηκε άδεια ειδοποιήσεων.');
+}
 
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
-      document.getElementById('userInfo').textContent = state.profile.full_name || state.profile.email;
-      document.getElementById('roleBadge').textContent = state.profile.role.toUpperCase();
+async function initAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    document.getElementById('auth-overlay').style.display = 'flex';
+    return;
+  }
+  authState.user = session.user;
+  const { data: prof } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  authState.profile = prof || { role: 'staff', full_name: session.user.email, email: session.user.email };
+  authState.role = authState.profile.role || 'staff';
+  const { data: emp } = await sb.from('employees').select('*').eq('user_id', session.user.id).maybeSingle();
+  authState.employee = emp;
 
-      const allowed = TABS.filter(t => t.roles.includes(state.profile.role));
-      state.tab = allowed[0].id;
-      renderNav(allowed);
-      renderTab();
+  // Φόρτωση cloud state αν υπάρχει (admin / supervisor)
+  if (authState.role === 'admin' || authState.role === 'supervisor') {
+    const { data: remote } = await sb.from('app_state').select('data').eq('key', 'main').maybeSingle();
+    if (remote && remote.data && Object.keys(remote.data).length > 0) {
+      state = { ...structuredClone(defaultState), ...remote.data, company: { ...defaultState.company, ...(remote.data.company || {}) } };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
+  }
 
-    function renderNav(allowed) {
-      const nav = document.getElementById('navMenu');
-      nav.innerHTML = '';
-      allowed.forEach(t => {
-        const btn = document.createElement('button');
-        btn.className = 'nav-btn' + (state.tab === t.id ? ' active' : '');
-        btn.textContent = t.label;
-        btn.onclick = () => {
-          state.tab = t.id;
-          document.getElementById('sidebar').classList.remove('open');
-          renderNav(allowed);
-          renderTab();
-        };
-        nav.appendChild(btn);
-      });
+  document.getElementById('auth-overlay').style.display = 'none';
+  document.getElementById('sidebar-user').textContent = authState.profile.full_name || authState.profile.email;
+  document.getElementById('role-badge').textContent = authState.role.toUpperCase();
+
+  applyRoleVisibility();
+  initSelects();
+  refreshMasterDropdowns();
+  renderAll();
+}
+
+function applyRoleVisibility() {
+  const role = authState.role;
+  const navBtns = [...document.querySelectorAll('#main-nav button')];
+  let firstVisible = null;
+  navBtns.forEach(btn => {
+    const allowed = (btn.dataset.roles || '').split(',').includes(role);
+    btn.style.display = allowed ? 'flex' : 'none';
+    if (allowed && !firstVisible) firstVisible = btn;
+  });
+
+  // Ημερήσιο Κέντρο KPIs (9 KPI): κρυφά από supervisor
+  document.getElementById('daily-kpi-wrap').style.display = role === 'admin' ? 'grid' : 'none';
+
+  // Μισθοδοσία υποκαρτέλες
+  const isAdmin = role === 'admin';
+  document.getElementById('pay-btn-monthly').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('pay-btn-yearly').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('pay-btn-payments').style.display = isAdmin ? 'inline-flex' : 'none';
+  if (!isAdmin) switchPaySub('slip', document.getElementById('pay-btn-slip'));
+
+  // Υλικό: προσθήκη μόνο για admin
+  document.getElementById('mat-add-card').style.display = isAdmin ? 'block' : 'none';
+  // Άδειες: φόρμα αιτήματος για staff/supervisor
+  document.getElementById('leave-request-card').style.display = isAdmin ? 'none' : 'block';
+  document.getElementById('leaves-table-title').textContent = isAdmin ? 'Εκκρεμή & Ιστορικό Αιτημάτων Αδειών' : 'Τα Αιτήματά μου';
+
+  // Τα Στοιχεία μου: κλειδωμένο ονοματεπώνυμο για staff/supervisor
+  document.getElementById('mp-full_name').disabled = !isAdmin;
+
+  if (firstVisible) firstVisible.click();
+}
+
+function uid() { return 'id_' + Math.random().toString(36).slice(2, 9); }
+function fmtEur(n) { return (Number(n) || 0).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+function fmtNum(n) { return (Number(n) || 0).toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtDateGR(iso) { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}.${m}.${y.slice(2)}`; }
+function getFooterText() { const c = state.company; return `${c.name} | ${c.addr} | ΑΦΜ: ${c.afm} | ΔΟΥ: ${c.doy} | Τηλ: ${c.tel} | Κιν: ${c.mob} | Email: ${c.email}`; }
+function getLogoHtml() { return state.company.logoData ? `<img src="${state.company.logoData}" class="print-logo-img" />` : `<div class="print-logo">ΔΒ</div>`; }
+function getSigHtml() { return state.company.sigData ? `<img src="${state.company.sigData}" class="print-sig-img" />` : `<br><br>______________________`; }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function getJobPrice(name) { const j = state.jobs.find(x => x.name === name); return j ? Number(j.price) : 13.50; }
+function getDayNameGR(iso) { return ['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'][new Date(iso+'T12:00:00').getDay()]; }
+
+function isOfficialHoliday(iso) { return (state.holidays || []).includes(iso); }
+function isSundayOrHoliday(iso) { return new Date(iso + 'T12:00:00').getDay() === 0 || isOfficialHoliday(iso); }
+function calcHours(inStr, outStr) {
+  if (!inStr || !outStr) return 0;
+  const [ih, im] = inStr.split(':').map(Number), [oh, om] = outStr.split(':').map(Number);
+  let diff = (oh * 60 + om) - (ih * 60 + im);
+  if (diff <= 0) diff += 1440;
+  const h = diff / 60;
+  return (h > 8.0 && h < 8.5) ? 8.0 : Math.round(h * 100) / 100;
+}
+function splitShiftHours(dateIso, inStr, outStr) {
+  const res = { raw: 0, regDay: 0, regNight: 0, regHol: 0, regNightHol: 0, extraDay: 0, extraHol: 0, otDay: 0, otHol: 0 };
+  if (!inStr || !outStr) return res;
+  const total = calcHours(inStr, outStr);
+  res.raw = total;
+  const [ih, im] = inStr.split(':').map(Number);
+  const steps = Math.round(total * 4);
+  const startDt = new Date(`${dateIso}T${String(ih).padStart(2,'0')}:${String(im).padStart(2,'0')}:00`);
+  for (let i = 0; i < steps; i++) {
+    const cur = new Date(startDt.getTime() + i * 15 * 60000);
+    const curIso = cur.toISOString().slice(0,10);
+    const hr = cur.getHours();
+    const isNight = (hr >= 22 || hr < 6);
+    const isHol = isSundayOrHoliday(curIso);
+    const elapsedHrs = i * 0.25;
+    if (elapsedHrs < 8.0) {
+      if (isHol && isNight) res.regNightHol += 0.25;
+      else if (isHol) res.regHol += 0.25;
+      else if (isNight) res.regNight += 0.25;
+      else res.regDay += 0.25;
+    } else if (elapsedHrs < 10.0) {
+      if (isHol) res.extraHol += 0.25; else res.extraDay += 0.25;
+    } else {
+      if (isHol) res.otHol += 0.25; else res.otDay += 0.25;
     }
+  }
+  return res;
+}
+function calcDailyPay(empObj, shiftObj, dateIsoForHoliday) {
+  if (!empObj) return 0;
+  const dayRate = empObj.type === 'ΜΙΣΘΟΣ' ? (empObj.rate / 25) : empObj.rate;
+  const iso = shiftObj ? shiftObj.date : dateIsoForHoliday;
+  if (!shiftObj) {
+    if (empObj.type === 'ΗΜΕΡΟΜΗΣΘΙΟ' && iso && isOfficialHoliday(iso)) return Math.round(dayRate * 100) / 100;
+    return 0;
+  }
+  if (shiftObj.type === 'ΚΑΝΟΝΙΚΗ' || shiftObj.type === 'ΑΓΡΑΦΗ') return dayRate;
+  if (shiftObj.type === 'ΑΣΘΕΝΕΙΑ') return dayRate * 0.5;
+  if (shiftObj.type === 'ΑΝΕΥ') return 0;
+  const sp = splitShiftHours(shiftObj.date, shiftObj.in, shiftObj.out);
+  const hourly = dayRate / 8;
+  const basePay = (sp.regDay * hourly * 1.0) + (sp.regNight * hourly * 1.25) + (sp.regHol * hourly * 1.75) + (sp.regNightHol * hourly * 2.0);
+  const otHours = sp.extraDay + sp.extraHol + sp.otDay + sp.otHol;
+  const otPay = otHours * (empObj.ot || 0);
+  return Math.round((basePay + otPay) * 100) / 100;
+}
+function getEmpMonthRealPay(empName, year, monthNum) {
+  const emp = state.employees.find(e => e.name === empName);
+  if (!emp) return 0;
+  const days = new Date(year, monthNum, 0).getDate();
+  let sum = 0;
+  for (let d = 1; d <= days; d++) {
+    const iso = `${year}-${String(monthNum).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const s = state.shifts.find(x => x.date === iso && x.emp === empName);
+    sum += calcDailyPay(emp, s, iso);
+  }
+  return Math.round(sum * 100) / 100;
+}
+function getAccKey(year, periodKey, empName) { return `${year}_${periodKey}_${empName}`; }
+function getAccVal(year, periodKey, empName) { return Number(state.payrollAccounting[getAccKey(year, periodKey, empName)] || 0); }
+function setAccVal(year, periodKey, empName, val) {
+  state.payrollAccounting[getAccKey(year, periodKey, empName)] = Number(val) || 0;
+  saveState(); renderPayrollMonthly();
+}
 
-    async function renderTab() {
-      const content = document.getElementById('content');
-      const cur = TABS.find(t => t.id === state.tab);
-      document.getElementById('pageTitle').textContent = cur ? cur.label : '';
-      const role = state.profile.role;
+function detectWeighSet(loc) {
+  const u = (loc || '').toUpperCase().trim();
+  if (u.includes('ΕΚΤΡΟΠ') || u.includes('GAMMA')) return 'ΣΠ';
+  if (u.includes('ΚΟΝΤΡΟΛ') || u.includes('ΨΥΚΤ') || u.includes('ΠΟΖΟΛΑΝ') || u.includes('ΠΡΟΘΕΡΜ') || u === 'ΠΚ' || u.includes('ΑΣΒΕΣΤ')) return 'ΜΧ';
+  return 'ΜΤ';
+}
+function ensureLagosDefault(date) {
+  const exists = state.shifts.some(s => s.date === date && s.emp === 'ΛΑΓΟΣ ΑΘΑΝΑΣΙΟΣ');
+  const removed = (state.lagosRemovedDates || []).includes(date);
+  if (!exists && !removed) {
+    state.shifts.push({ id: uid(), date, emp: 'ΛΑΓΟΣ ΑΘΑΝΑΣΙΟΣ', type: 'WORK', job: 'ΕΠΙΒΛΕΨΗ', in: '07:00', out: '15:00', hours: 8 });
+    saveState();
+  }
+}
 
-      if (state.tab === 'daily') {
-        content.innerHTML = `
-          ${role === 'admin' ? `
-            <div class="kpi-grid-9">
-              <div class="kpi rev"><span class="kpi-label">Έσοδα Μηχανημάτων</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi rev"><span class="kpi-label">Έσοδα Ζυγολογίων</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi rev"><span class="kpi-label">Έσοδα Λιμανιού</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi exp"><span class="kpi-label">Κόστος Προσωπικού</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi exp"><span class="kpi-label">Έξοδα Μηχανημάτων</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi exp"><span class="kpi-label">Λοιπά Έξοδα</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi res"><span class="kpi-label">Σύνολο Εσόδων</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi res"><span class="kpi-label">Σύνολο Εξόδων</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi res"><span class="kpi-label">Καθαρό Αποτέλεσμα</span><span class="kpi-val">€ 0,00</span></div>
-            </div>
-          ` : ''}
-          <div class="card">
-            <h2>Ημερήσια Καταχώρηση</h2>
-            <p style="color:var(--muted); font-size:14px;">Ενότητες: Προσωπικό, Μηχανήματα, Ζυγολόγια, Λιμάνι ${role === 'supervisor' ? '(χωρίς οικονομικά KPI)' : ''}.</p>
-          </div>`;
-        return;
-      }
+function initSelects() {
+  timeOptsCache = [];
+  for (let h = 0; h < 24; h++) for (let m of [0,15,30,45]) timeOptsCache.push(String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'));
 
-      if (state.tab === 'payroll') {
-        content.innerHTML = `
-          <div class="card">
-            <h2>${role === 'admin' ? 'Μισθοδοσία & Ατομικά Εκκαθαριστικά' : 'Το Ατομικό μου Εκκαθαριστικό'}</h2>
-            <p style="color:var(--muted); font-size:14px;">Επιλέξτε μήνα για προβολή και λήψη PDF.</p>
-            <div class="kpi-grid-3">
-              <div class="kpi rev"><span class="kpi-label">Συνολικό Πληρωτέο</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi exp"><span class="kpi-label">Πληρώθηκε</span><span class="kpi-val">€ 0,00</span></div>
-              <div class="kpi res"><span class="kpi-label">Υπόλοιπο</span><span class="kpi-val">€ 0,00</span></div>
-            </div>
-          </div>`;
-        return;
-      }
+  const hrOpts = [];
+  for (let h = 0.5; h <= 16; h += 0.5) hrOpts.push(`<option value="${h}">${String(h).replace('.',',')} ώρες</option>`);
+  document.getElementById('ml-hours').innerHTML = hrOpts.join(''); document.getElementById('ml-hours').value = '4';
+  document.getElementById('pw-hours').innerHTML = hrOpts.join(''); document.getElementById('pw-hours').value = '3';
 
-      if (state.tab === 'leaves') {
-        const { data: reqs } = await sb.from('leave_requests').select('*, employees(full_name)').order('created_at', { ascending: false });
-        content.innerHTML = `
-          ${role !== 'admin' ? `
-            <div class="card">
-              <h2>Νέο Αίτημα Κανονικής Άδειας</h2>
-              <form id="leaveForm" class="form-grid">
-                <div class="field"><label>Από</label><input type="date" id="lvStart" required /></div>
-                <div class="field"><label>Έως</label><input type="date" id="lvEnd" required /></div>
-                <div class="field full"><label>Σημειώσεις</label><input type="text" id="lvNotes" placeholder="Προαιρετικά..." /></div>
-                <div class="field full"><button class="btn btn-primary" type="submit">Υποβολή Αιτήματος</button></div>
-              </form>
-              <div id="lvMsg" class="msg"></div>
-            </div>` : ''}
-          <div class="card">
-            <h2>${role === 'admin' ? 'Εκκρεμή & Ιστορικό Αιτημάτων Αδειών' : 'Τα Αιτήματά μου'}</h2>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Εργαζόμενος</th><th>Από</th><th>Έως</th><th>Ημέρες</th><th>Κατάσταση</th>${role === 'admin' ? '<th>Ενέργεια</th>' : ''}</tr></thead>
-                <tbody>
-                  ${(reqs || []).map(r => `
-                    <tr>
-                      <td>${r.employees?.full_name || '—'}</td>
-                      <td>${r.start_date}</td>
-                      <td>${r.end_date}</td>
-                      <td>${r.days_count}</td>
-                      <td><span class="badge ${r.status}">${r.status === 'pending' ? 'Εκκρεμεί' : r.status === 'approved' ? 'Εγκρίθηκε' : 'Απορρίφθηκε'}</span></td>
-                      ${role === 'admin' ? `<td>${r.status === 'pending'
-                        ? `<button class="btn btn-ok btn-sm" onclick="reviewLeave('${r.id}','approved')">Έγκριση</button> <button class="btn btn-danger btn-sm" onclick="reviewLeave('${r.id}','rejected')">Απόρριψη</button>`
-                        : '—'}</td>` : ''}
-                    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">Δεν υπάρχουν αιτήματα ακόμα.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
+  const monthOpts = MONTHS_GR.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  document.getElementById('mx-month').innerHTML = monthOpts;
+  document.getElementById('psl-month').innerHTML = monthOpts;
 
-        const lf = document.getElementById('leaveForm');
-        if (lf) {
-          lf.onsubmit = async (e) => {
-            e.preventDefault();
-            const start_date = document.getElementById('lvStart').value;
-            const end_date = document.getElementById('lvEnd').value;
-            const notes = document.getElementById('lvNotes').value;
-            const days_count = Math.max(1, Math.round((new Date(end_date) - new Date(start_date)) / 86400000) + 1);
-            if (!state.employee) {
-              document.getElementById('lvMsg').textContent = 'Δεν έχει συνδεθεί καρτέλα εργαζομένου στον λογαριασμό σας.';
-              return;
-            }
-            const { error } = await sb.from('leave_requests').insert({
-              employee_id: state.employee.id, user_id: state.user.id, start_date, end_date, days_count, notes
-            });
-            if (!error) renderTab();
-          };
-        }
-        return;
-      }
+  const periodOpts = PAY_PERIODS.map(p => `<option value="${p.key}">${p.label}</option>`).join('');
+  document.getElementById('pm-period').innerHTML = periodOpts;
+  document.getElementById('pp-period').innerHTML = periodOpts;
 
-      if (state.tab === 'materials') {
-        const { data: items } = await sb.from('materials').select('*').order('created_at', { ascending: false });
-        const toEmbed = (url) => {
-          const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
-          return yt ? `https://www.youtube.com/embed/${yt[1]}` : null;
-        };
-        content.innerHTML = `
-          ${role === 'admin' ? `
-            <div class="card">
-              <h2>Προσθήκη Υλικού / Βίντεο (Embed ή Link)</h2>
-              <form id="matForm" class="form-grid">
-                <div class="field"><label>Τίτλος</label><input id="matTitle" required /></div>
-                <div class="field"><label>URL (YouTube / PDF / Σύνδεσμος)</label><input id="matUrl" required placeholder="https://..." /></div>
-                <div class="field full"><label>Περιγραφή</label><input id="matDesc" /></div>
-                <div class="field full"><button class="btn btn-primary" type="submit">Δημοσίευση</button></div>
-              </form>
-            </div>` : ''}
-          ${(items || []).map(m => {
-            const emb = toEmbed(m.url);
-            return `<div class="card">
-              <h3>${m.title}</h3>
-              <p style="font-size:14px; color:var(--muted); margin-bottom:8px;">${m.description || ''}</p>
-              ${emb ? `<div class="video-box"><iframe src="${emb}" allowfullscreen></iframe></div>` : `<a class="btn btn-ghost btn-sm" href="${m.url}" target="_blank">Άνοιγμα / Λήψη</a>`}
-            </div>`;
-          }).join('') || '<div class="card"><p style="color:var(--muted);">Δεν υπάρχει ακόμα υλικό.</p></div>'}`;
+  const now = new Date();
+  const today = now.toISOString().slice(0,10);
+  document.getElementById('mx-month').value = now.getMonth() + 1;
+  document.getElementById('psl-month').value = now.getMonth() + 1;
+  document.getElementById('pm-period').value = String(now.getMonth() + 1).padStart(2,'0');
+  document.getElementById('pp-period').value = String(now.getMonth() + 1).padStart(2,'0');
+  document.getElementById('daily-date').value = today;
+  document.getElementById('inv-date').value = today;
+  document.getElementById('cb-date').value = today;
+  document.getElementById('pp-date').value = today;
+  document.getElementById('doc-month').value = today.slice(0,7);
 
-        const mf = document.getElementById('matForm');
-        if (mf) {
-          mf.onsubmit = async (e) => {
-            e.preventDefault();
-            await sb.from('materials').insert({
-              title: document.getElementById('matTitle').value,
-              url: document.getElementById('matUrl').value,
-              description: document.getElementById('matDesc').value,
-              media_type: document.getElementById('matUrl').value.includes('youtu') ? 'video_embed' : 'link',
-              created_by: state.user.id
-            });
-            renderTab();
-          };
-        }
-        return;
-      }
+  setOverviewPreset('curr');
+  applyBillingCycleDates();
+}
+function refreshMasterDropdowns() {
+  const empOpts = state.employees.map(e => `<option value="${e.name}">${e.name}</option>`).join('');
+  document.getElementById('pw-emp').innerHTML = empOpts;
+  document.getElementById('mx-emp').innerHTML = `<option value="">Όλοι</option>` + empOpts;
+  document.getElementById('psl-emp').innerHTML = empOpts;
+  document.getElementById('pp-emp').innerHTML = empOpts;
+  document.getElementById('py-emp').innerHTML = `<option value="">Συνολικά (Όλοι)</option>` + empOpts;
+  document.getElementById('doc-job').innerHTML = state.jobs.filter(j => j.unit === '€/ώρα').map(j => `<option value="${j.name}">${j.name}</option>`).join('');
+  document.getElementById('ml-machine').innerHTML = state.machines.map(m => `<option value="${m.id}">${m.name} (${fmtEur(m.rev)}/ω)</option>`).join('');
+}
 
-      if (state.tab === 'my_profile') {
-        const e = state.employee || {};
-        const dis = role !== 'admin' ? 'disabled' : '';
-        content.innerHTML = `
-          <div class="callout">
-            Είστε υποχρεωμένοι να ενημερώσετε άμεσα την εταιρία για οποιαδήποτε αλλαγή προκύψει μελλοντικά στα προσωπικά σας στοιχεία.
-          </div>
-          <form id="profileForm" class="card">
-            <h2>Βασικά & Ταυτοποιητικά Στοιχεία</h2>
-            <div class="form-grid">
-              <div class="field"><label>Ονοματεπώνυμο *</label><input name="full_name" value="${e.full_name || ''}" ${dis} /></div>
-              <div class="field"><label>Όνομα Πατρός</label><input name="father_name" value="${e.father_name || ''}" /></div>
-              <div class="field"><label>Όνομα Μητρός</label><input name="mother_name" value="${e.mother_name || ''}" /></div>
-              <div class="field"><label>Ημερομηνία Γέννησης</label><input type="date" name="birth_date" value="${e.birth_date || ''}" /></div>
-              <div class="field"><label>Τόπος Γέννησης</label><input name="birth_place" value="${e.birth_place || ''}" /></div>
-              <div class="field"><label>Εθνικότητα</label><input name="nationality" value="${e.nationality || ''}" /></div>
-              <div class="field"><label>ΑΦΜ</label><input name="afm" value="${e.afm || ''}" /></div>
-              <div class="field"><label>ΑΜΚΑ</label><input name="amka" value="${e.amka || ''}" /></div>
-              <div class="field"><label>ΑΜΑ</label><input name="ama" value="${e.ama || ''}" /></div>
-              <div class="field"><label>Προσωπικός Αριθμός</label><input name="personal_number" value="${e.personal_number || ''}" /></div>
-              <div class="field"><label>Αριθμός Ταυτότητας / Διαβατηρίου</label><input name="id_number" value="${e.id_number || ''}" /></div>
-              <div class="field"><label>Ημερομηνία Έκδοσης Ταυτότητας</label><input type="date" name="id_issue_date" value="${e.id_issue_date || ''}" /></div>
-              <div class="field"><label>Οικογενειακή Κατάσταση</label>
-                <select name="marital_status">
-                  ${['Άγαμος/η','Έγγαμος/η','Διαζευγμένος/η','Χήρος/α'].map(o => `<option ${e.marital_status===o?'selected':''}>${o}</option>`).join('')}
-                </select>
-              </div>
-              <div class="field"><label>Αριθμός Τέκνων</label><input type="number" min="0" name="children_count" value="${e.children_count ?? 0}" /></div>
-            </div>
+document.querySelectorAll('#main-nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#main-nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    document.getElementById('sidebar').classList.remove('open');
+    renderAll();
+  });
+});
 
-            <h2 style="margin-top:18px;">Επικοινωνία & Έκτακτη Ανάγκη</h2>
-            <div class="form-grid">
-              <div class="field full"><label>Διεύθυνση Κατοικίας</label><input name="address" value="${e.address || ''}" /></div>
-              <div class="field"><label>Ταχυδρομικός Κώδικας</label><input name="postal_code" value="${e.postal_code || ''}" /></div>
-              <div class="field"><label>Πόλη / Περιοχή</label><input name="city" value="${e.city || ''}" /></div>
-              <div class="field"><label>Κινητό Τηλέφωνο</label><input name="mobile_phone" value="${e.mobile_phone || ''}" /></div>
-              <div class="field"><label>Σταθερό Τηλέφωνο</label><input name="landline_phone" value="${e.landline_phone || ''}" /></div>
-              <div class="field full"><label>Email</label><input type="email" name="email" value="${e.email || state.profile.email || ''}" /></div>
-              <div class="field"><label>Όνομα Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_name" value="${e.emergency_contact_name || ''}" /></div>
-              <div class="field"><label>Τηλέφωνο Επαφής Έκτακτης Ανάγκης</label><input name="emergency_contact_phone" value="${e.emergency_contact_phone || ''}" /></div>
-            </div>
+function switchPaySub(sub, el) {
+  document.querySelectorAll('#pay-subtabs button').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  ['monthly','slip','yearly','payments'].forEach(s => document.getElementById('pay-sub-' + s).style.display = s === sub ? 'block' : 'none');
+  renderPayroll();
+}
 
-            <h2 style="margin-top:18px;">Εκπαίδευση & Άδεια Οδήγησης</h2>
-            <div class="form-grid">
-              <div class="field"><label>Επίπεδο Εκπαίδευσης</label>
-                <select name="education_level">
-                  ${['Υποχρεωτική','Λύκειο','ΙΕΚ / Τεχνική','ΑΕΙ / ΤΕΙ','Μεταπτυχιακό'].map(o => `<option ${e.education_level===o?'selected':''}>${o}</option>`).join('')}
-                </select>
-              </div>
-              <div class="field"><label>Αντικείμενο Σπουδών</label><input name="field_of_study" value="${e.field_of_study || ''}" /></div>
-              <div class="field"><label>Άδεια Οδήγησης</label><input name="drivers_license" placeholder="π.χ. Β, Γ, Δ" value="${e.drivers_license || ''}" /></div>
-              <div class="field"><label>Ημερομηνία Λήξης Άδειας</label><input type="date" name="license_expiry" value="${e.license_expiry || ''}" /></div>
-            </div>
+function shiftDailyDate(days) {
+  const el = document.getElementById('daily-date');
+  const d = new Date(el.value || new Date()); d.setDate(d.getDate() + days);
+  el.value = d.toISOString().slice(0,10); renderDaily();
+}
+function setTodayDaily() { document.getElementById('daily-date').value = new Date().toISOString().slice(0,10); renderDaily(); }
 
-            <div style="margin-top:16px;">
-              <button class="btn btn-primary" type="submit">Αποθήκευση Αλλαγών</button>
-              <span id="profMsg" class="msg ok" style="margin-left:10px;"></span>
-            </div>
-          </form>`;
-
-        document.getElementById('profileForm').onsubmit = async (ev) => {
-          ev.preventDefault();
-          if (!state.employee) return;
-          const fd = new FormData(ev.target);
-          const payload = {};
-          fd.forEach((v, k) => { if (k !== 'full_name' || role === 'admin') payload[k] = v === '' ? null : v; });
-          const { error } = await sb.from('employees').update(payload).eq('id', state.employee.id);
-          document.getElementById('profMsg').textContent = error ? 'Σφάλμα αποθήκευσης.' : 'Αποθηκεύτηκε επιτυχώς!';
-          if (!error) state.employee = { ...state.employee, ...payload };
-        };
-        return;
-      }
-
-      content.innerHTML = `<div class="card"><h2>${cur.label}</h2><p style="color:var(--muted); font-size:14px;">Έτοιμη καρτέλα για σύνδεση με τα δεδομένα του <code>app_state</code>.</p></div>`;
+function buildTimeSelect(selectedVal, onchangeJs) {
+  return `<select class="daily-time" onchange="${onchangeJs}">` + timeOptsCache.map(t => `<option value="${t}" ${t===selectedVal?'selected':''}>${t}</option>`).join('') + `</select>`;
+}
+function updateEmpDaily(empName, val) {
+  const d = document.getElementById('daily-date').value;
+  let existing = state.shifts.find(s => s.date === d && s.emp === empName);
+  if (!val) {
+    if (empName === 'ΛΑΓΟΣ ΑΘΑΝΑΣΙΟΣ') {
+      state.lagosRemovedDates = state.lagosRemovedDates || [];
+      if (!state.lagosRemovedDates.includes(d)) state.lagosRemovedDates.push(d);
     }
+    state.shifts = state.shifts.filter(s => !(s.date === d && s.emp === empName));
+  } else if (['ΚΑΝΟΝΙΚΗ','ΑΓΡΑΦΗ','ΑΣΘΕΝΕΙΑ','ΑΝΕΥ'].includes(val)) {
+    if (existing) { existing.type = val; existing.job = val; existing.in = ''; existing.out = ''; existing.hours = 0; }
+    else state.shifts.push({ id: uid(), date: d, emp: empName, type: val, job: val, in: '', out: '', hours: 0 });
+  } else {
+    const inT = existing?.in || '07:00', outT = existing?.out || '15:00';
+    const h = calcHours(inT, outT);
+    if (existing) { existing.type = 'WORK'; existing.job = val; existing.in = inT; existing.out = outT; existing.hours = h; }
+    else state.shifts.push({ id: uid(), date: d, emp: empName, type: 'WORK', job: val, in: inT, out: outT, hours: h });
+  }
+  saveState(); renderDaily();
+}
+function updateEmpTime(empName, field, val) {
+  const d = document.getElementById('daily-date').value;
+  const existing = state.shifts.find(s => s.date === d && s.emp === empName);
+  if (!existing) return;
+  existing[field] = val; existing.hours = calcHours(existing.in, existing.out);
+  saveState(); renderDaily();
+}
+function addMachineLog(e) {
+  e.preventDefault();
+  state.machineLogs.push({ id: uid(), date: document.getElementById('daily-date').value, machineId: document.getElementById('ml-machine').value, loc: document.getElementById('ml-loc').value.trim(), hours: Number(document.getElementById('ml-hours').value) });
+  saveState(); e.target.reset(); document.getElementById('ml-hours').value = '4'; renderDaily();
+}
+function addWeighLog(e) {
+  e.preventDefault();
+  const loc = document.getElementById('wl-loc').value.trim().toUpperCase();
+  state.weighLogs.push({ id: uid(), date: document.getElementById('daily-date').value, num: document.getElementById('wl-num').value.trim(), weight: Number(document.getElementById('wl-weight').value), loc, set: detectWeighSet(loc) });
+  saveState(); e.target.reset(); renderDaily();
+}
+function addPortShip(e) {
+  e.preventDefault();
+  state.portShips.push({ id: uid(), date: document.getElementById('daily-date').value, name: document.getElementById('ps-name').value.trim() });
+  saveState(); e.target.reset(); renderDaily();
+}
+function addPortWork(e) {
+  e.preventDefault();
+  state.portWork.push({ id: uid(), date: document.getElementById('daily-date').value, emp: document.getElementById('pw-emp').value, hours: Number(document.getElementById('pw-hours').value), reason: document.getElementById('pw-reason').value.trim() });
+  saveState(); e.target.reset(); document.getElementById('pw-hours').value = '3'; renderDaily();
+}
+function delItem(col, id) { state[col] = state[col].filter(x => x.id !== id); saveState(); renderAll(); }
 
-    window.reviewLeave = async (id, status) => {
-      await sb.from('leave_requests').update({ status, reviewed_by: state.user.id, reviewed_at: new Date().toISOString() }).eq('id', id);
-      renderTab();
+function renderDaily() {
+  const d = document.getElementById('daily-date').value;
+  ensureLagosDefault(d);
+  const workJobs = state.jobs.filter(j => j.unit === '€/ώρα' || j.unit === 'Εσωτερική');
+  const isHol = isOfficialHoliday(d);
+  document.getElementById('daily-holiday-badge').textContent = isHol ? '★ Επίσημη Πληρωτέα Αργία (+75% αν εργαστεί ημερομίσθιος / 100% αν όχι)' : '';
+
+  const dShifts = state.shifts.filter(s => s.date === d);
+  let staffRev = 0, staffExp = 0;
+  dShifts.forEach(s => {
+    if (s.type === 'WORK' && s.job !== 'ΕΠΙΒΛΕΨΗ') staffRev += s.hours * getJobPrice(s.job);
+  });
+  state.employees.forEach(empObj => {
+    const s = dShifts.find(x => x.emp === empObj.name);
+    staffExp += calcDailyPay(empObj, s, d);
+  });
+  let machRev = 0, machCost = 0;
+  state.machineLogs.filter(x => x.date === d).forEach(x => {
+    const m = state.machines.find(mm => mm.id === x.machineId) || { rev: 0, cost: 0 };
+    machRev += x.hours * m.rev; machCost += x.hours * m.cost;
+  });
+  const otherRev = machRev +
+    state.weighLogs.filter(x => x.date === d).reduce((a,x)=>a+x.weight*6,0) +
+    state.portShips.filter(x => x.date === d).length * getJobPrice('ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ') +
+    state.portWork.filter(x => x.date === d).reduce((a,x)=>a+x.hours*getJobPrice('ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ'),0);
+
+  const staffRes = staffRev - staffExp;
+  const otherRes = otherRev - machCost;
+  const totRes = (staffRev + otherRev) - (staffExp + machCost);
+
+  document.getElementById('dkpi-staff-rev').textContent = fmtEur(staffRev);
+  document.getElementById('dkpi-other-rev').textContent = fmtEur(otherRev);
+  document.getElementById('dkpi-tot-rev').textContent = fmtEur(staffRev + otherRev);
+  document.getElementById('dkpi-staff-exp').textContent = fmtEur(staffExp);
+  document.getElementById('dkpi-other-exp').textContent = fmtEur(machCost);
+  document.getElementById('dkpi-tot-exp').textContent = fmtEur(staffExp + machCost);
+  document.getElementById('dkpi-staff-res').textContent = fmtEur(staffRes);
+  document.getElementById('dkpi-other-res').textContent = fmtEur(otherRes);
+  document.getElementById('dkpi-tot-res').textContent = fmtEur(totRes);
+
+  document.getElementById('daily-shifts-body').innerHTML = state.employees.map(emp => {
+    const s = state.shifts.find(x => x.date === d && x.emp === emp.name);
+    const curVal = s ? (s.type === 'WORK' ? s.job : s.type) : '';
+    const isWork = s && s.type === 'WORK';
+    const selHtml = `<select class="daily-select" onchange="updateEmpDaily('${emp.name}', this.value)">
+      <option value="" ${!curVal?'selected':''}>-</option>
+      <optgroup label="Εργασίες (JOB)">${workJobs.map(j=>`<option value="${j.name}" ${curVal===j.name?'selected':''}>${j.name}</option>`).join('')}</optgroup>
+      <optgroup label="Άδειες">
+        <option value="ΚΑΝΟΝΙΚΗ" ${curVal==='ΚΑΝΟΝΙΚΗ'?'selected':''}>ΚΑΝΟΝΙΚΗ (100%)</option>
+        <option value="ΑΓΡΑΦΗ" ${curVal==='ΑΓΡΑΦΗ'?'selected':''}>ΑΓΡΑΦΗ (100%)</option>
+        <option value="ΑΣΘΕΝΕΙΑ" ${curVal==='ΑΣΘΕΝΕΙΑ'?'selected':''}>ΑΣΘΕΝΕΙΑ (50%)</option>
+        <option value="ΑΝΕΥ" ${curVal==='ΑΝΕΥ'?'selected':''}>ΑΝΕΥ (0%)</option>
+      </optgroup>
+    </select>`;
+    return `<tr class="${!s ? 'row-off' : ''}">
+      <td><strong>${emp.name}</strong></td>
+      <td>${selHtml}</td>
+      <td>${isWork ? buildTimeSelect(s.in, `updateEmpTime('${emp.name}','in',this.value)`) : '—'}</td>
+      <td>${isWork ? buildTimeSelect(s.out, `updateEmpTime('${emp.name}','out',this.value)`) : '—'}</td>
+      <td class="num"><strong>${isWork ? fmtNum(s.hours) : '—'}</strong></td>
+      <td class="num">${s ? `<button class="btn btn-secondary btn-sm" onclick="updateEmpDaily('${emp.name}','')">Καθ.</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('daily-machines-body').innerHTML = state.machineLogs.filter(x => x.date === d).map(x => {
+    const m = state.machines.find(mm => mm.id === x.machineId) || { name: '?', rev: 0, cost: 0 };
+    const rev = x.hours * m.rev, cost = x.hours * m.cost;
+    return `<tr><td><strong>${m.name}</strong></td><td>${x.loc}</td><td class="num">${fmtNum(x.hours)}</td>
+      <td class="num">${fmtEur(rev)}</td><td class="num">${fmtEur(cost)}</td><td class="num">${fmtEur(rev-cost)}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('machineLogs','${x.id}')">✕</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Καμία καταχώρηση μηχανήματος.</td></tr>';
+
+  document.getElementById('daily-weigh-body').innerHTML = state.weighLogs.filter(x => x.date === d).map(x => `
+    <tr><td><strong>${x.num}</strong></td><td>${x.loc}</td><td><span class="badge badge-info">${x.set}</span></td>
+      <td class="num">${fmtNum(x.weight)}</td><td class="num">${fmtEur(x.weight * 6)}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('weighLogs','${x.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Κανένα ζυγολόγιο.</td></tr>';
+
+  const shipPrice = getJobPrice('ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ');
+  document.getElementById('daily-ships-body').innerHTML = state.portShips.filter(x => x.date === d).map(x => `
+    <tr><td><strong>${x.name}</strong></td><td class="num">${fmtEur(shipPrice)}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('portShips','${x.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="3" style="text-align:center;color:var(--muted);">Καμία άφιξη πλοίου.</td></tr>';
+
+  const pwPrice = getJobPrice('ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ');
+  document.getElementById('daily-portwork-body').innerHTML = state.portWork.filter(x => x.date === d).map(x => `
+    <tr><td><strong>${x.emp}</strong></td><td class="num">${fmtNum(x.hours)}</td><td>${x.reason}</td>
+      <td class="num">${fmtEur(x.hours * pwPrice)}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('portWork','${x.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Καμία απολογιστική εργασία.</td></tr>';
+}
+
+/* Payroll */
+function getPaySums(year, periodKey, empName) {
+  const list = state.payrollPayments.filter(p => String(p.year) === String(year) && p.period === periodKey && (!empName || p.emp === empName));
+  return {
+    deposit: list.filter(p => p.method === 'Κατάθεση').reduce((a,p)=>a+p.amount,0),
+    cash: list.filter(p => p.method === 'Μετρητά').reduce((a,p)=>a+p.amount,0),
+    card: list.filter(p => p.method === 'Κάρτα').reduce((a,p)=>a+p.amount,0)
+  };
+}
+function renderPayroll() { renderPayrollMonthly(); renderPayrollSlip(); renderPayrollYearly(); renderPayrollPayments(); }
+function renderPayrollMonthly() {
+  const year = Number(document.getElementById('pm-year').value);
+  const periodKey = document.getElementById('pm-period').value;
+  const pObj = PAY_PERIODS.find(p => p.key === periodKey);
+  let tAcc=0, tReal=0, tDep=0, tCash=0, tCard=0, tAccBal=0, tRealBal=0;
+  const rows = state.employees.map(emp => {
+    const acc = getAccVal(year, periodKey, emp.name);
+    const real = pObj?.isMonth ? getEmpMonthRealPay(emp.name, year, pObj.monthNum) : 0;
+    const pay = getPaySums(year, periodKey, emp.name);
+    const accBal = acc - pay.deposit;
+    const realBal = real - (pay.deposit + pay.cash + pay.card);
+    tAcc+=acc; tReal+=real; tDep+=pay.deposit; tCash+=pay.cash; tCard+=pay.card; tAccBal+=accBal; tRealBal+=realBal;
+    return `<tr>
+      <td><strong>${emp.name}</strong></td>
+      <td class="num"><input type="number" step="0.01" class="inline-num" value="${acc || ''}" placeholder="0,00" onchange="setAccVal(${year},'${periodKey}','${emp.name}',this.value)" /></td>
+      <td class="num">${fmtEur(real)}</td>
+      <td class="num">${fmtEur(pay.deposit)}</td>
+      <td class="num">${fmtEur(pay.cash)}</td>
+      <td class="num">${fmtEur(pay.card)}</td>
+      <td class="num ${accBal < 0 ? 'neg' : (accBal > 0 ? 'pos' : '')}"><strong>${fmtEur(accBal)}</strong></td>
+      <td class="num ${realBal < 0 ? 'neg' : (realBal > 0 ? 'pos' : '')}"><strong>${fmtEur(realBal)}</strong></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('pm-body').innerHTML = rows + `<tr class="total-row">
+    <td>ΣΥΝΟΛΟ</td><td class="num">${fmtEur(tAcc)}</td><td class="num">${fmtEur(tReal)}</td>
+    <td class="num">${fmtEur(tDep)}</td><td class="num">${fmtEur(tCash)}</td><td class="num">${fmtEur(tCard)}</td>
+    <td class="num">${fmtEur(tAccBal)}</td><td class="num">${fmtEur(tRealBal)}</td></tr>`;
+}
+function renderPayrollSlip() {
+  const empName = document.getElementById('psl-emp').value;
+  const year = Number(document.getElementById('psl-year').value);
+  const month = Number(document.getElementById('psl-month').value);
+  const emp = state.employees.find(e => e.name === empName);
+  if (!emp) return;
+  document.getElementById('psl-meta').innerHTML = `<strong>${emp.name}</strong> | Καθεστώς: ${emp.type} | Βασικό: <strong>${fmtEur(emp.rate)}</strong> | Υπερωρία: <strong>${fmtEur(emp.ot)}/ω</strong>`;
+  const days = new Date(year, month, 0).getDate();
+  let totalPay = 0; const html = [];
+  for (let d = 1; d <= days; d++) {
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const s = state.shifts.find(x => x.date === iso && x.emp === empName);
+    const isHol = isOfficialHoliday(iso);
+    const pay = calcDailyPay(emp, s, iso);
+    totalPay += pay;
+    const statusLabel = s ? (s.type==='WORK'?s.job:s.type) : (isHol && emp.type==='ΗΜΕΡΟΜΗΣΘΙΟ' ? 'ΑΡΓΙΑ (ΠΛΗΡΩΤΕΑ)' : '—');
+    html.push(`<tr class="${isHol ? 'row-holiday' : (!s?'row-off':'')}">
+      <td>${fmtDateGR(iso)}</td><td>${getDayNameGR(iso)}</td>
+      <td>${statusLabel}</td>
+      <td>${s && s.type==='WORK' ? `${s.in}–${s.out}` : '—'}</td>
+      <td class="num">${s && s.type==='WORK' ? fmtNum(s.hours) : '—'}</td>
+      <td class="num"><strong>${(s || (isHol && emp.type==='ΗΜΕΡΟΜΗΣΘΙΟ')) ? fmtEur(pay) : '—'}</strong></td>
+    </tr>`);
+  }
+  const pKey = String(month).padStart(2,'0');
+  const paySums = getPaySums(year, pKey, empName);
+  const paidTotal = paySums.deposit + paySums.cash + paySums.card;
+  const balance = totalPay - paidTotal;
+  document.getElementById('psl-body').innerHTML = html.join('');
+  document.getElementById('psl-total').textContent = fmtEur(totalPay);
+  document.getElementById('psl-paid').textContent = fmtEur(paidTotal);
+  document.getElementById('psl-balance').textContent = fmtEur(balance);
+}
+function printEmployeeSlipPDF() {
+  const empName = document.getElementById('psl-emp').value;
+  const year = Number(document.getElementById('psl-year').value);
+  const month = Number(document.getElementById('psl-month').value);
+  const emp = state.employees.find(e => e.name === empName);
+  if (!emp) return;
+  const days = new Date(year, month, 0).getDate();
+  let totalPay = 0; const rows = [];
+  for (let d = 1; d <= days; d++) {
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const s = state.shifts.find(x => x.date === iso && x.emp === empName);
+    const isHol = isOfficialHoliday(iso);
+    const pay = calcDailyPay(emp, s, iso);
+    totalPay += pay;
+    const statusLabel = s ? (s.type==='WORK'?s.job:s.type) : (isHol && emp.type==='ΗΜΕΡΟΜΗΣΘΙΟ' ? 'ΑΡΓΙΑ (ΠΛΗΡΩΤΕΑ)' : '—');
+    rows.push(`<tr><td>${fmtDateGR(iso)}</td><td>${getDayNameGR(iso)}</td><td>${statusLabel}</td>
+      <td class="ctr">${s && s.type==='WORK' ? `${s.in}–${s.out}` : '—'}</td>
+      <td class="num">${s && s.type==='WORK' ? fmtNum(s.hours) : '—'}</td>
+      <td class="num">${(s || (isHol && emp.type==='ΗΜΕΡΟΜΗΣΘΙΟ')) ? fmtEur(pay) : '—'}</td></tr>`);
+  }
+  doPrint(`<div class="print-page">
+    <div class="print-header-center">${getLogoHtml()}<h2>ΑΤΟΜΙΚΟ ΕΚΚΑΘΑΡΙΣΤΙΚΟ ΜΙΣΘΟΔΟΣΙΑΣ</h2></div>
+    <p><strong>Εργαζόμενος:</strong> ${emp.name} | <strong>Περίοδος:</strong> ${MONTHS_GR[month-1]} ${year}<br>
+       <strong>Καθεστώς:</strong> ${emp.type} | <strong>Βασικό:</strong> ${fmtEur(emp.rate)} | <strong>Υπερωρία:</strong> ${fmtEur(emp.ot)}/ω</p>
+    <table class="print-table">
+      <thead><tr><th>Ημερομηνία</th><th>Ημέρα</th><th>Κατάσταση / Εργασία</th><th class="ctr">Ωράριο</th><th class="num">Ώρες</th><th class="num">Ημερήσια Αμοιβή (€)</th></tr></thead>
+      <tbody>${rows.join('')}
+        <tr><td colspan="5"><strong>ΣΥΝΟΛΙΚΟ ΠΛΗΡΩΤΕΟ</strong></td><td class="num"><strong>${fmtEur(totalPay)}</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="print-footer">${getFooterText()}</div>
+  </div>`);
+}
+function renderPayrollYearly() {
+  const year = Number(document.getElementById('py-year').value);
+  const empFilter = document.getElementById('py-emp').value;
+  const emps = empFilter ? state.employees.filter(e => e.name === empFilter) : state.employees;
+  let tAcc=0, tReal=0, tDep=0, tCash=0, tCard=0, tAccBal=0, tRealBal=0;
+  const rows = PAY_PERIODS.map(p => {
+    const acc = emps.reduce((a, e) => a + getAccVal(year, p.key, e.name), 0);
+    const real = p.isMonth ? emps.reduce((a, e) => a + getEmpMonthRealPay(e.name, year, p.monthNum), 0) : 0;
+    const pay = getPaySums(year, p.key, empFilter || '');
+    const accBal = acc - pay.deposit;
+    const realBal = real - (pay.deposit + pay.cash + pay.card);
+    tAcc+=acc; tReal+=real; tDep+=pay.deposit; tCash+=pay.cash; tCard+=pay.card; tAccBal+=accBal; tRealBal+=realBal;
+    return `<tr>
+      <td><strong>${p.label}</strong></td>
+      <td class="num">${fmtEur(acc)}</td>
+      <td class="num">${fmtEur(real)}</td>
+      <td class="num">${fmtEur(pay.deposit)}</td>
+      <td class="num">${fmtEur(pay.cash)}</td>
+      <td class="num">${fmtEur(pay.card)}</td>
+      <td class="num ${accBal < 0 ? 'neg' : (accBal > 0 ? 'pos' : '')}">${fmtEur(accBal)}</td>
+      <td class="num ${realBal < 0 ? 'neg' : (realBal > 0 ? 'pos' : '')}">${fmtEur(realBal)}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('py-body').innerHTML = rows + `<tr class="total-row">
+    <td>ΣΥΝΟΛΟ</td><td class="num">${fmtEur(tAcc)}</td><td class="num">${fmtEur(tReal)}</td>
+    <td class="num">${fmtEur(tDep)}</td><td class="num">${fmtEur(tCash)}</td><td class="num">${fmtEur(tCard)}</td>
+    <td class="num">${fmtEur(tAccBal)}</td><td class="num">${fmtEur(tRealBal)}</td></tr>`;
+}
+function addPayrollPayment(e) {
+  e.preventDefault();
+  state.payrollPayments.push({
+    id: uid(), emp: document.getElementById('pp-emp').value, year: Number(document.getElementById('pp-year').value),
+    period: document.getElementById('pp-period').value, date: document.getElementById('pp-date').value,
+    method: document.getElementById('pp-method').value, amount: Number(document.getElementById('pp-amount').value),
+    notes: document.getElementById('pp-notes').value.trim()
+  });
+  saveState(); document.getElementById('pp-amount').value = ''; document.getElementById('pp-notes').value = ''; renderPayroll();
+}
+function renderPayrollPayments() {
+  document.getElementById('pp-body').innerHTML = [...state.payrollPayments].sort((a,b)=>b.date.localeCompare(a.date)).map(p => {
+    const lbl = (PAY_PERIODS.find(x=>x.key===p.period)||{}).label || p.period;
+    return `<tr><td>${fmtDateGR(p.date)}</td><td><strong>${p.emp}</strong></td><td>${lbl} ${p.year}</td>
+      <td>${p.method}</td><td class="num"><strong>${fmtEur(p.amount)}</strong></td><td>${p.notes||'—'}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('payrollPayments','${p.id}')">✕</button></td></tr>`;
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Καμία πληρωμή.</td></tr>';
+}
+
+/* Leaves (Supabase leave_requests) */
+async function renderLeaves() {
+  const { data: reqs } = await sb.from('leave_requests').select('*, employees(full_name)').order('created_at', { ascending: false });
+  const isAdmin = authState.role === 'admin';
+  document.getElementById('leaves-body').innerHTML = (reqs || []).map(r => `
+    <tr>
+      <td><strong>${r.employees?.full_name || '—'}</strong></td>
+      <td>${fmtDateGR(r.start_date)}</td>
+      <td>${fmtDateGR(r.end_date)}</td>
+      <td>${r.days_count}</td>
+      <td><span class="badge badge-${r.status}">${r.status==='pending'?'Εκκρεμεί':r.status==='approved'?'Εγκρίθηκε':'Απορρίφθηκε'}</span></td>
+      <td>${isAdmin && r.status==='pending'
+        ? `<button class="btn btn-success btn-sm" onclick="reviewLeave('${r.id}','approved')">Έγκριση</button> <button class="btn btn-danger btn-sm" onclick="reviewLeave('${r.id}','rejected')">Απόρριψη</button>`
+        : '—'}</td>
+    </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Δεν υπάρχουν αιτήματα ακόμα.</td></tr>';
+}
+async function submitLeaveRequest(e) {
+  e.preventDefault();
+  const msg = document.getElementById('lv-msg');
+  if (!authState.employee) { msg.style.color = 'var(--danger)'; msg.textContent = 'Δεν έχει συνδεθεί καρτέλα εργαζομένου στον λογαριασμό σας.'; return; }
+  const start_date = document.getElementById('lv-start').value;
+  const end_date = document.getElementById('lv-end').value;
+  const notes = document.getElementById('lv-notes').value.trim();
+  const days_count = Math.max(1, Math.round((new Date(end_date) - new Date(start_date)) / 86400000) + 1);
+  const { error } = await sb.from('leave_requests').insert({ employee_id: authState.employee.id, user_id: authState.user.id, start_date, end_date, days_count, notes });
+  msg.style.color = error ? 'var(--danger)' : 'var(--success)';
+  msg.textContent = error ? 'Σφάλμα υποβολής.' : 'Το αίτημα υποβλήθηκε!';
+  if (!error) { e.target.reset(); renderLeaves(); }
+}
+async function reviewLeave(id, status) {
+  await sb.from('leave_requests').update({ status, reviewed_by: authState.user.id, reviewed_at: new Date().toISOString() }).eq('id', id);
+  renderLeaves();
+}
+
+/* My Profile (Supabase employees) */
+function renderMyProfile() {
+  const f = document.getElementById('myprofile-form');
+  const e = authState.employee || {};
+  [...f.elements].forEach(el => {
+    if (!el.name) return;
+    if (e[el.name] !== undefined && e[el.name] !== null) el.value = e[el.name];
+    else if (el.name === 'email' && authState.profile?.email) el.value = authState.profile.email;
+  });
+}
+async function saveMyProfile(ev) {
+  ev.preventDefault();
+  const msg = document.getElementById('mp-msg');
+  if (!authState.employee) { msg.style.color = 'var(--danger)'; msg.textContent = 'Δεν βρέθηκε συνδεδεμένη καρτέλα εργαζομένου.'; return; }
+  const fd = new FormData(ev.target);
+  const payload = {};
+  fd.forEach((v, k) => { if (k !== 'full_name' || authState.role === 'admin') payload[k] = v === '' ? null : v; });
+  const { error } = await sb.from('employees').update(payload).eq('id', authState.employee.id);
+  msg.style.color = error ? 'var(--danger)' : 'var(--success)';
+  msg.textContent = error ? 'Σφάλμα αποθήκευσης.' : 'Αποθηκεύτηκε επιτυχώς!';
+  if (!error) authState.employee = { ...authState.employee, ...payload };
+}
+
+/* Materials (Υλικό με YouTube embed) */
+function toYouTubeEmbed(url) {
+  if (!url) return null;
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]+)/);
+  return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+}
+function addMaterial(e) {
+  e.preventDefault();
+  const title = document.getElementById('mat-title').value.trim();
+  const vis = document.getElementById('mat-visibility').value;
+  const url = document.getElementById('mat-url').value.trim();
+  const fileEl = document.getElementById('mat-file');
+  const file = fileEl.files[0];
+  const date = new Date().toISOString().slice(0,10);
+  if (file) {
+    const r = new FileReader();
+    r.onload = (ev) => {
+      state.materials.push({ id: uid(), title, visibility: vis, date, name: file.name, data: ev.target.result, url: '' });
+      saveState(); e.target.reset(); renderMaterials();
     };
+    r.readAsDataURL(file);
+  } else if (url) {
+    state.materials.push({ id: uid(), title, visibility: vis, date, name: '', data: '', url });
+    saveState(); e.target.reset(); renderMaterials();
+  } else { alert('Επιλέξτε αρχείο ή δώστε σύνδεσμο (URL).'); }
+}
+function downloadMaterial(id) {
+  const m = state.materials.find(x => x.id === id);
+  if (!m) return;
+  if (m.url) { window.open(m.url, '_blank'); return; }
+  const a = document.createElement('a'); a.href = m.data; a.download = m.name || m.title; a.click();
+}
+function renderMaterials() {
+  const isAdmin = authState.role === 'admin';
+  document.getElementById('materials-list').innerHTML = (state.materials || []).map(m => {
+    const emb = toYouTubeEmbed(m.url);
+    return `<div style="border-bottom:1px solid var(--border); padding:12px 0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div><strong>${m.title}</strong> <span class="badge ${m.visibility==='Δημόσιο'?'badge-info':'badge-dark'}">${m.visibility}</span> <span style="font-size:0.78rem; color:var(--muted);">${fmtDateGR(m.date)}</span></div>
+        <div>
+          ${!emb ? `<button class="btn btn-primary btn-sm" onclick="downloadMaterial('${m.id}')">${m.url?'Άνοιγμα':'Λήψη'}</button>` : ''}
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="delItem('materials','${m.id}')">✕</button>` : ''}
+        </div>
+      </div>
+      ${emb ? `<div class="video-box"><iframe src="${emb}" allowfullscreen></iframe></div>` : ''}
+    </div>`;
+  }).join('') || '<p style="color:var(--muted); text-align:center;">Δεν υπάρχει καταχωρημένο υλικό.</p>';
+}
 
-    initSession();
-  </script>
+/* Overview */
+function setOverviewPreset(mode) {
+  const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
+  if (mode === 'curr') {
+    document.getElementById('ov-from').value = new Date(y, m, 1).toISOString().slice(0,10);
+    document.getElementById('ov-to').value = new Date(y, m+1, 0).toISOString().slice(0,10);
+  } else if (mode === 'prev') {
+    document.getElementById('ov-from').value = new Date(y, m-1, 1).toISOString().slice(0,10);
+    document.getElementById('ov-to').value = new Date(y, m, 0).toISOString().slice(0,10);
+  } else if (mode === '2625') {
+    document.getElementById('ov-from').value = new Date(y, m-1, 26).toISOString().slice(0,10);
+    document.getElementById('ov-to').value = new Date(y, m, 25).toISOString().slice(0,10);
+  }
+  renderOverview();
+}
+function renderOverview() {
+  const f = document.getElementById('ov-from').value, t = document.getElementById('ov-to').value;
+  const inRange = d => (!f || d >= f) && (!t || d <= t);
+  const shifts = state.shifts.filter(s => inRange(s.date));
+  const workShifts = shifts.filter(s => s.type === 'WORK'), leaveShifts = shifts.filter(s => s.type !== 'WORK');
+  document.getElementById('ov-present').textContent = workShifts.length;
+  document.getElementById('ov-present-sub').textContent = `Μοναδικοί: ${new Set(workShifts.map(s=>s.emp)).size}`;
+  const lvMap = {}; leaveShifts.forEach(s => lvMap[s.type] = (lvMap[s.type]||0)+1);
+  document.getElementById('ov-leaves').textContent = leaveShifts.length;
+  document.getElementById('ov-leaves-sub').textContent = Object.entries(lvMap).map(([k,v])=>`${k}: ${v}`).join(' | ') || 'Καμία άδεια';
+
+  let empRev = 0; const byJob = {};
+  workShifts.forEach(s => {
+    const p = s.job === 'ΕΠΙΒΛΕΨΗ' ? 0 : getJobPrice(s.job);
+    const r = s.hours * p; empRev += r;
+    if (!byJob[s.job]) byJob[s.job] = { count: 0, hours: 0, rev: 0 };
+    byJob[s.job].count++; byJob[s.job].hours += s.hours; byJob[s.job].rev += r;
+  });
+  let machRev = 0, machCost = 0;
+  state.machineLogs.filter(x => inRange(x.date)).forEach(x => {
+    const m = state.machines.find(mm => mm.id === x.machineId) || { rev: 0, cost: 0 };
+    machRev += x.hours * m.rev; machCost += x.hours * m.cost;
+  });
+  const totalRev = empRev + machRev +
+    state.weighLogs.filter(x=>inRange(x.date)).reduce((a,x)=>a+x.weight*6,0) +
+    state.portShips.filter(x=>inRange(x.date)).length * getJobPrice('ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ') +
+    state.portWork.filter(x=>inRange(x.date)).reduce((a,x)=>a+x.hours*getJobPrice('ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ'),0);
+
+  let payrollCost = 0;
+  shifts.forEach(s => { const e = state.employees.find(ee => ee.name === s.emp); if (e) payrollCost += calcDailyPay(e, s, s.date); });
+  const totalExp = payrollCost + machCost, net = totalRev - totalExp;
+  const margin = totalRev > 0 ? Math.round((net/totalRev)*100) : 0;
+  document.getElementById('ov-rev').textContent = fmtEur(totalRev);
+  document.getElementById('ov-exp').textContent = fmtEur(totalExp);
+  document.getElementById('ov-exp-sub').innerHTML = `Μισθοδοσία: <strong>${fmtEur(payrollCost)}</strong><br>Μηχανήματα: <strong>${fmtEur(machCost)}</strong>`;
+  document.getElementById('ov-net').textContent = fmtEur(net);
+  document.getElementById('ov-net-sub').textContent = `Περιθώριο: ${margin}%`;
+  document.getElementById('ov-unpaid-inv').textContent = fmtEur(state.invoices.filter(i=>!i.tx?.trim()).reduce((a,i)=>a+Number(i.amount),0));
+  document.getElementById('ov-job-table').innerHTML = Object.entries(byJob).map(([j,v])=>`
+    <tr><td><strong>${j}</strong></td><td class="num">${v.count}</td><td class="num">${fmtNum(v.hours)}</td><td class="num">${fmtEur(v.rev)}</td></tr>
+  `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);">Καμία βάρδια.</td></tr>';
+}
+
+/* Matrix */
+function renderMatrix() {
+  const m = Number(document.getElementById('mx-month').value), y = Number(document.getElementById('mx-year').value);
+  const empFilter = document.getElementById('mx-emp').value, mode = document.getElementById('mx-mode').value;
+  const days = new Date(y, m, 0).getDate();
+  let head = '<thead><tr><th>Εργαζόμενος</th>';
+  for (let d = 1; d <= days; d++) head += `<th style="text-align:center;">${String(d).padStart(2,'0')}.${String(m).padStart(2,'0')}</th>`;
+  head += '</tr></thead><tbody>';
+  state.employees.filter(e => !empFilter || e.name === empFilter).forEach(e => {
+    head += `<tr><td>${e.name}</td>`;
+    for (let d = 1; d <= days; d++) {
+      const iso = `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const hit = state.shifts.find(s => s.date === iso && s.emp === e.name);
+      if (!hit) { head += '<td style="text-align:center;color:#cbd5e1;">—</td>'; continue; }
+      if (mode === 'leaves' && hit.type === 'WORK') { head += '<td></td>'; continue; }
+      if (hit.type === 'WORK') head += `<td class="${hit.job==='ΕΠΙΒΛΕΨΗ'?'cell-sup':'cell-work'}">${hit.job}</td>`;
+      else head += `<td class="${hit.type==='ΑΝΕΥ'?'cell-unpaid':'cell-leave'}">${hit.type}</td>`;
+    }
+    head += '</tr>';
+  });
+  document.getElementById('matrix-table').innerHTML = head + '</tbody>';
+}
+
+function applyBillingCycleDates() {
+  const ym = document.getElementById('doc-month').value;
+  const job = document.getElementById('doc-job').value;
+  if (!ym) return;
+  const [y, m] = ym.split('-').map(Number);
+  const isCalendar = (job === 'ΟΙΚΟΔΟΜΙΚΑ' || job === 'ΡΥΘΜΙΣΗ ΚΥΚΛΟΦΟΡΙΑΣ');
+  if (isCalendar) {
+    document.getElementById('doc-from').value = new Date(y, m-1, 1).toISOString().slice(0,10);
+    document.getElementById('doc-to').value = new Date(y, m, 0).toISOString().slice(0,10);
+    document.getElementById('doc-cycle-hint').textContent = `Ημερολογιακός Μήνας (01–τέλος μήνα) για ${job}`;
+  } else {
+    document.getElementById('doc-from').value = new Date(y, m-2, 26).toISOString().slice(0,10);
+    document.getElementById('doc-to').value = new Date(y, m-1, 25).toISOString().slice(0,10);
+    document.getElementById('doc-cycle-hint').textContent = `Κύκλος 26–25 για ${job}`;
+  }
+}
+
+/* Gate Log */
+function normGateDate(v) {
+  if (!v) return '';
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400 * 1000)).toISOString().slice(0,10);
+  const s = String(v).trim();
+  const m1 = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m1) return m1[0];
+  const m2 = s.match(/^(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/); if (m2) return `${m2[3]}-${m2[2]}-${m2[1]}`;
+  return s;
+}
+function normGateTime(v) {
+  if (v === undefined || v === null || v === '') return '';
+  const s = String(v).trim().replace('.', ':'); const p = s.split(':');
+  return p.length >= 2 ? `${p[0].padStart(2,'0')}:${p[1].slice(0,2).padStart(2,'0')}` : s;
+}
+function handleGateLogFile(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+      const out = []; let count = 0;
+      rows.forEach((row, idx) => {
+        if (!row || row.length < 4) return;
+        const d = normGateDate(row[0]); if (idx === 0 && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+        const emp = String(row[1]||'').trim().toUpperCase(), inT = normGateTime(row[2]), outT = normGateTime(row[3]), job = String(row[4]||'ΜΤ').trim();
+        if (!d || !emp) return; count++;
+        const local = state.shifts.find(s => s.date === d && s.emp.toUpperCase() === emp);
+        let status = 'OK', badge = 'badge-ok', label = 'Συμφωνεί';
+        if (!local) { status = 'MISS'; badge = 'badge-miss'; label = 'Λείπει από εσένα'; }
+        else if (local.in !== inT || local.out !== outT) { status = 'DIFF'; badge = 'badge-diff'; label = 'Διαφορά'; }
+        const rid = uid();
+        out.push(`<tr id="gl-${rid}"><td>${d}</td><td><strong>${emp}</strong></td><td><span class="badge ${badge}">${label}</span></td>
+          <td>${local?`${local.in}-${local.out}`:'—'}</td><td>${inT}-${outT}</td>
+          <td>${status==='OK'?'✓ OK':`<button class="btn btn-secondary btn-sm" onclick="document.getElementById('gl-${rid}').style.opacity='0.4'">Κράτα</button>
+            <button class="btn btn-primary btn-sm" onclick="applyGateFix('${d}','${emp}','${inT}','${outT}','${job}','gl-${rid}')">Gate</button>
+            <button class="btn btn-warning btn-sm" onclick="manualGateFix('${d}','${emp}','${inT}','${outT}','${job}','gl-${rid}')">Manual</button>`}</td></tr>`);
+      });
+      document.getElementById('gl-results').innerHTML = out.join('');
+      document.getElementById('gl-status').textContent = `✓ Ελέγχθηκαν ${count} εγγραφές.`;
+    } catch { document.getElementById('gl-status').textContent = '⚠ Σφάλμα ανάγνωσης αρχείου.'; }
+  };
+  r.readAsArrayBuffer(file); ev.target.value = '';
+}
+function applyGateFix(date, emp, inT, outT, job, rid) {
+  let local = state.shifts.find(s => s.date === date && s.emp.toUpperCase() === emp.toUpperCase());
+  const h = calcHours(inT, outT);
+  if (local) { local.in = inT; local.out = outT; local.hours = h; local.type = 'WORK'; }
+  else state.shifts.push({ id: uid(), date, emp, type: 'WORK', job, in: inT, out: outT, hours: h });
+  saveState(); document.getElementById(rid).style.opacity = '0.4';
+}
+function manualGateFix(date, emp, inT, outT, job, rid) {
+  const nIn = prompt('Έναρξη (24ωρο):', inT); if (!nIn) return;
+  const nOut = prompt('Λήξη (24ωρο):', outT); if (!nOut) return;
+  applyGateFix(date, emp, nIn.trim(), nOut.trim(), job, rid);
+}
+
+/* OCR */
+async function pdfFirstPageToDataUrl(ab) {
+  const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+  const page = await pdf.getPage(1);
+  const vp = page.getViewport({ scale: 2.0 });
+  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  return c.toDataURL('image/png');
+}
+async function runOcrOnImageData(dataUrl) {
+  pendingInvPhoto = dataUrl;
+  document.getElementById('ocr-img-preview').src = dataUrl;
+  document.getElementById('ocr-status').textContent = '⏳ Γίνεται ανάγνωση (OCR)...';
+  document.getElementById('ocr-date').value = document.getElementById('inv-date').value;
+  document.getElementById('ocr-sup').value = ''; document.getElementById('ocr-num').value = ''; document.getElementById('ocr-amount').value = '';
+  openModal('ocr-modal');
+  try {
+    const { data: { text } } = await Tesseract.recognize(dataUrl, 'ell+eng');
+    const dm = text.match(/(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{4})/);
+    if (dm) document.getElementById('ocr-date').value = `${dm[3]}-${dm[2]}-${dm[1]}`;
+    const nums = [...text.matchAll(/(\d{1,3}(?:[.\s]\d{3})*|\d+)[,\.](\d{2})/g)].map(m=>Number(m[1].replace(/[.\s]/g,'')+'.'+m[2])).filter(n=>!isNaN(n)&&n>0&&n<500000);
+    if (nums.length) document.getElementById('ocr-amount').value = Math.max(...nums).toFixed(2);
+    const hit = [...new Set(state.invoices.map(i=>i.supplier))].find(k=>text.toUpperCase().includes(k.toUpperCase()));
+    if (hit) document.getElementById('ocr-sup').value = hit;
+    document.getElementById('ocr-status').textContent = '✓ Ελέγξτε τα πεδία:';
+  } catch { document.getElementById('ocr-status').textContent = '⚠ Αποτυχία ανάγνωσης.'; }
+}
+function handleOcrUpload(event, source) {
+  const file = event.target.files[0]; if (!file) return;
+  lastOcrSource = source;
+  if (file.type === 'application/pdf') {
+    const r = new FileReader(); r.onload = async (e) => { try { await runOcrOnImageData(await pdfFirstPageToDataUrl(e.target.result)); } catch { alert('Σφάλμα PDF.'); } }; r.readAsArrayBuffer(file);
+  } else {
+    const r = new FileReader(); r.onload = (e) => runOcrOnImageData(e.target.result); r.readAsDataURL(file);
+  }
+  event.target.value = '';
+}
+function ocrRetry() { closeModal('ocr-modal'); document.getElementById(lastOcrSource==='cam'?'ocr-cam-input':'ocr-file-input').click(); }
+function ocrManual() {
+  document.getElementById('inv-date').value = document.getElementById('ocr-date').value;
+  document.getElementById('inv-sup').value = document.getElementById('ocr-sup').value;
+  document.getElementById('inv-num').value = document.getElementById('ocr-num').value;
+  document.getElementById('inv-amount').value = document.getElementById('ocr-amount').value;
+  document.getElementById('inv-pending-photo-wrap').style.display = pendingInvPhoto ? 'block' : 'none';
+  closeModal('ocr-modal');
+}
+function ocrConfirm() {
+  const sup = document.getElementById('ocr-sup').value.trim(), amt = Number(document.getElementById('ocr-amount').value);
+  if (!sup || !amt) { alert('Συμπληρώστε Προμηθευτή και Ποσό.'); return; }
+  state.invoices.push({ id: uid(), date: document.getElementById('ocr-date').value, supplier: sup, num: document.getElementById('ocr-num').value.trim(), amount: amt, tx: '', photo: pendingInvPhoto });
+  pendingInvPhoto = ''; saveState(); closeModal('ocr-modal'); renderInvoices();
+}
+function clearPendingInvPhoto() { pendingInvPhoto = ''; document.getElementById('inv-pending-photo-wrap').style.display = 'none'; }
+function addInvoice(e) {
+  e.preventDefault();
+  state.invoices.push({ id: uid(), date: document.getElementById('inv-date').value, supplier: document.getElementById('inv-sup').value.trim(), num: document.getElementById('inv-num').value.trim(), amount: Number(document.getElementById('inv-amount').value), tx: document.getElementById('inv-tx').value.trim(), photo: pendingInvPhoto });
+  clearPendingInvPhoto(); saveState(); e.target.reset(); document.getElementById('inv-date').value = new Date().toISOString().slice(0,10); renderInvoices();
+}
+function editInvoiceTx(id) {
+  const inv = state.invoices.find(i=>i.id===id);
+  const val = prompt('Κωδικός Συναλλαγής (κενό = Ανεξόφλητο):', inv.tx || '');
+  if (val === null) return; inv.tx = val.trim(); saveState(); renderInvoices();
+}
+function viewDataUrl(u) { const w = window.open(); w.document.write(`<img src="${u}" style="max-width:100%;" />`); }
+function renderInvoices() {
+  const sups = [...new Set(state.invoices.map(i=>i.supplier))].sort();
+  document.getElementById('sup-list').innerHTML = sups.map(s=>`<option value="${s}">`).join('');
+  const sel = document.getElementById('sup-filter-name'), prev = sel.value;
+  sel.innerHTML = `<option value="">Όλοι οι Προμηθευτές</option>` + sups.map(s=>`<option value="${s}">${s}</option>`).join('');
+  sel.value = prev;
+  const stF = document.getElementById('sup-filter-status').value;
+  document.getElementById('sup-global-unpaid').textContent = fmtEur(state.invoices.filter(i=>!i.tx).reduce((a,i)=>a+i.amount,0));
+  const bySup = state.invoices.filter(i => !sel.value || i.supplier === sel.value);
+  const fp = bySup.filter(i=>i.tx).reduce((a,i)=>a+i.amount,0), fu = bySup.filter(i=>!i.tx).reduce((a,i)=>a+i.amount,0);
+  document.getElementById('sup-filt-total').textContent = fmtEur(fp+fu);
+  document.getElementById('sup-filt-paid').textContent = fmtEur(fp);
+  document.getElementById('sup-filt-unpaid').textContent = fmtEur(fu);
+  document.getElementById('invoices-body').innerHTML = bySup.filter(i => stF==='all'||(stF==='paid'?!!i.tx:!i.tx)).map(i=>`
+    <tr><td>${fmtDateGR(i.date)}</td><td><strong>${i.supplier}</strong></td><td>${i.num||'—'}</td>
+      <td class="num"><strong>${fmtEur(i.amount)}</strong></td>
+      <td>${i.tx?'<span class="badge badge-paid">ΕΞΟΦΛΗΜΕΝΟ</span>':'<span class="badge badge-unpaid">ΑΝΕΞΟΦΛΗΤΟ</span>'}</td>
+      <td>${i.tx||'—'} <button class="btn btn-secondary btn-sm" onclick="editInvoiceTx('${i.id}')">✎</button></td>
+      <td>${i.photo?`<button class="btn btn-secondary btn-sm" onclick="viewDataUrl('${i.photo}')">📷</button>`:'—'}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('invoices','${i.id}')">✕</button></td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);">Κανένα τιμολόγιο.</td></tr>';
+}
+
+/* Cashbox */
+function addCashEntry(e) {
+  e.preventDefault();
+  state.cashbox.push({ id: uid(), date: document.getElementById('cb-date').value, type: document.getElementById('cb-type').value, desc: document.getElementById('cb-desc').value.trim(), amount: Number(document.getElementById('cb-amount').value) });
+  saveState(); e.target.reset(); document.getElementById('cb-date').value = new Date().toISOString().slice(0,10); renderCashbox();
+}
+function renderCashbox() {
+  const sorted = [...state.cashbox].sort((a,b)=>a.date.localeCompare(b.date));
+  let totalIn=0, totalOut=0, running=0;
+  document.getElementById('cashbox-body').innerHTML = sorted.map(x => {
+    const ch = x.type==='IN'?x.amount:0, cr = x.type==='OUT'?x.amount:0;
+    totalIn+=ch; totalOut+=cr; running+=(ch-cr);
+    return `<tr><td>${fmtDateGR(x.date)}</td><td>${x.desc}</td>
+      <td class="num pos">${ch?fmtEur(ch):'—'}</td><td class="num neg">${cr?fmtEur(cr):'—'}</td>
+      <td class="num"><strong>${fmtEur(running)}</strong></td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('cashbox','${x.id}')">✕</button></td></tr>`;
+  }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Καμία κίνηση ταμείου.</td></tr>';
+  document.getElementById('cb-in').textContent = fmtEur(totalIn);
+  document.getElementById('cb-out').textContent = fmtEur(totalOut);
+  document.getElementById('cb-bal').textContent = fmtEur(running);
+}
+
+/* Fleet */
+function addMachine(e) {
+  e.preventDefault();
+  state.machines.push({ id: uid(), name: document.getElementById('mc-name').value.trim(), rev: Number(document.getElementById('mc-rev').value), cost: Number(document.getElementById('mc-cost').value), docs: [] });
+  saveState(); e.target.reset(); renderFleet(); refreshMasterDropdowns();
+}
+function uploadFleetDoc(machineId, event) {
+  const file = event.target.files[0]; if (!file) return;
+  const label = prompt('Περιγραφή εγγράφου:', file.name); if (!label) return;
+  const r = new FileReader();
+  r.onload = (e) => { const m = state.machines.find(x=>x.id===machineId); m.docs = m.docs||[]; m.docs.push({ id: uid(), label, name: file.name, type: file.type, data: e.target.result }); saveState(); renderFleet(); };
+  r.readAsDataURL(file); event.target.value = '';
+}
+function delFleetDoc(mid, did) { const m = state.machines.find(x=>x.id===mid); m.docs = (m.docs||[]).filter(d=>d.id!==did); saveState(); renderFleet(); }
+function openFleetDoc(mid, did) { const d = (state.machines.find(x=>x.id===mid).docs||[]).find(x=>x.id===did); const a = document.createElement('a'); a.href = d.data; a.download = d.name; a.click(); }
+function renderFleet() {
+  document.getElementById('fleet-list').innerHTML = state.machines.map(m => `
+    <div class="fleet-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div><strong style="color:var(--primary);">🚜 ${m.name}</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Αμοιβή: ${fmtEur(m.rev)}/ω | Κόστος: ${fmtEur(m.cost)}/ω | Κέρδος: ${fmtEur(m.rev-m.cost)}/ω</div></div>
+        <div><input type="file" id="fd-${m.id}" accept="image/*,.pdf" style="display:none;" onchange="uploadFleetDoc('${m.id}', event)" />
+          <button class="btn btn-dark btn-sm" onclick="document.getElementById('fd-${m.id}').click()">📎 Έγγραφο</button>
+          <button class="btn btn-danger btn-sm" onclick="delItem('machines','${m.id}')">Διαγραφή</button></div>
+      </div>
+      <div style="margin-top:8px;">${(m.docs||[]).map(d=>`<span class="doc-chip">📄 <a href="javascript:void(0)" onclick="openFleetDoc('${m.id}','${d.id}')">${d.label}</a> <button style="border:none;background:none;color:var(--danger);cursor:pointer;font-weight:bold;" onclick="delFleetDoc('${m.id}','${d.id}')">✕</button></span>`).join('') || '<span style="font-size:0.78rem;color:var(--muted);">Κανένα έγγραφο.</span>'}</div>
+    </div>`).join('');
+}
+
+/* Master */
+function openEmpModal(empId) {
+  const e = empId ? state.employees.find(x=>x.id===empId) : null;
+  document.getElementById('emp-modal-title').textContent = e ? `Επεξεργασία: ${e.name}` : 'Νέος Εργαζόμενος';
+  document.getElementById('em-id').value = e?.id||''; document.getElementById('em-name').value = e?.name||'';
+  document.getElementById('em-type').value = e?.type||'ΗΜΕΡΟΜΗΣΘΙΟ'; document.getElementById('em-rate').value = e?.rate??'';
+  document.getElementById('em-ot').value = e?.ot??5; document.getElementById('em-sched').value = e?.sched||'5ΗΜΕΡΟ';
+  document.getElementById('em-leave').value = e?.annualLeave??20; document.getElementById('em-phone').value = e?.phone||'';
+  document.getElementById('em-email').value = e?.email||''; document.getElementById('em-addr').value = e?.addr||'';
+  document.getElementById('em-afm').value = e?.afm||''; document.getElementById('em-amka').value = e?.amka||'';
+  document.getElementById('em-role').value = e?.role||''; document.getElementById('em-hired').value = e?.hired||'';
+  document.getElementById('em-iban').value = e?.iban||''; document.getElementById('em-notes').value = e?.notes||'';
+  openModal('emp-modal');
+}
+function saveEmployeeModal(ev) {
+  ev.preventDefault();
+  const id = document.getElementById('em-id').value;
+  const obj = {
+    id: id||uid(), name: document.getElementById('em-name').value.trim().toUpperCase(),
+    type: document.getElementById('em-type').value, rate: Number(document.getElementById('em-rate').value),
+    ot: Number(document.getElementById('em-ot').value), sched: document.getElementById('em-sched').value,
+    annualLeave: Number(document.getElementById('em-leave').value), phone: document.getElementById('em-phone').value.trim(),
+    email: document.getElementById('em-email').value.trim(), addr: document.getElementById('em-addr').value.trim(),
+    afm: document.getElementById('em-afm').value.trim(), amka: document.getElementById('em-amka').value.trim(),
+    role: document.getElementById('em-role').value.trim(), hired: document.getElementById('em-hired').value,
+    iban: document.getElementById('em-iban').value.trim(), notes: document.getElementById('em-notes').value.trim()
+  };
+  if (id) { const idx = state.employees.findIndex(x=>x.id===id); if (idx>-1) state.employees[idx]=obj; } else state.employees.push(obj);
+  saveState(); closeModal('emp-modal'); renderMaster(); refreshMasterDropdowns();
+}
+function addJob(e) {
+  e.preventDefault();
+  state.jobs.push({ id: uid(), name: document.getElementById('jb-name').value.trim().toUpperCase(), unit: document.getElementById('jb-unit').value, price: Number(document.getElementById('jb-price').value) });
+  saveState(); e.target.reset(); renderMaster(); refreshMasterDropdowns();
+}
+function renderMaster() {
+  document.getElementById('master-emp-body').innerHTML = state.employees.map(e=>`
+    <tr><td><strong>${e.name}</strong></td><td>${e.type}</td><td class="num">${fmtEur(e.rate)}</td>
+      <td class="num">${fmtEur(e.ot)}</td><td>${e.sched}</td><td>${e.phone||'—'}</td><td>${e.email||'—'}</td>
+      <td class="num"><button class="btn btn-secondary btn-sm" onclick="openEmpModal('${e.id}')">✎ Επεξ.</button> <button class="btn btn-danger btn-sm" onclick="delItem('employees','${e.id}')">✕</button></td></tr>`).join('');
+  document.getElementById('master-job-body').innerHTML = state.jobs.map(j=>`
+    <tr><td><strong>${j.name}</strong></td><td>${j.unit}</td><td class="num">${fmtEur(j.price)}</td>
+      <td class="num"><button class="btn btn-danger btn-sm" onclick="delItem('jobs','${j.id}')">✕</button></td></tr>`).join('');
+}
+
+/* Settings */
+function renderSettings() {
+  const c = state.company;
+  document.getElementById('set-name').value = c.name; document.getElementById('set-addr').value = c.addr;
+  document.getElementById('set-afm').value = c.afm; document.getElementById('set-doy').value = c.doy;
+  document.getElementById('set-tel').value = c.tel; document.getElementById('set-mob').value = c.mob;
+  document.getElementById('set-email').value = c.email;
+  document.getElementById('set-holidays').value = (state.holidays || []).join('\n');
+  document.getElementById('set-logo-preview').innerHTML = c.logoData ? `<img src="${c.logoData}" style="max-height:50px;" />` : '<span style="font-size:0.8rem;color:var(--muted);">Προεπιλογή: κείμενο ΔΒ</span>';
+  document.getElementById('set-sig-preview').innerHTML = c.sigData ? `<img src="${c.sigData}" style="max-height:50px;" />` : '<span style="font-size:0.8rem;color:var(--muted);">Χωρίς υπογραφή</span>';
+}
+function saveCompanySettings(e) {
+  e.preventDefault();
+  Object.assign(state.company, {
+    name: document.getElementById('set-name').value, addr: document.getElementById('set-addr').value,
+    afm: document.getElementById('set-afm').value, doy: document.getElementById('set-doy').value,
+    tel: document.getElementById('set-tel').value, mob: document.getElementById('set-mob').value, email: document.getElementById('set-email').value
+  });
+  saveState(); alert('Αποθηκεύτηκε.');
+}
+function saveHolidays() {
+  state.holidays = document.getElementById('set-holidays').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  saveState(); alert('Οι αργίες αποθηκεύτηκαν.');
+}
+function uploadBrandImg(kind, ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader(); r.onload = (e) => { if (kind==='logo') state.company.logoData = e.target.result; else state.company.sigData = e.target.result; saveState(); renderSettings(); }; r.readAsDataURL(file);
+}
+function exportBackup() {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  a.download = `diavash_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+}
+function importBackup(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader(); r.onload = (e) => { try { state = { ...structuredClone(defaultState), ...JSON.parse(e.target.result) }; saveState(); refreshMasterDropdowns(); renderAll(); alert('Το backup φορτώθηκε!'); } catch { alert('Μη έγκυρο backup.'); } };
+  r.readAsText(file); ev.target.value = '';
+}
+
+/* Printing */
+function doPrint(html) { document.getElementById('print-area').innerHTML = html; window.print(); }
+function printKTAE() {
+  const ym = document.getElementById('doc-month').value || new Date().toISOString().slice(0,7);
+  const price = getJobPrice('ΚΤΑΕ') || 5000;
+  doPrint(`<div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΕΡΓΑΣΙΑΣ</h2></div>
+    <p><strong>Ημερομηνία εργασίας:</strong> ${ym}</p><p><strong>Εργασία:</strong> ΚΤΑΕ — Καθαρισμός τμημάτων άλεσης και ενσάκισης</p>
+    <table class="print-table"><thead><tr><th>Περιγραφή Εργασίας</th><th class="num">Ποσό (€)</th></tr></thead>
+    <tbody><tr><td>Καθαρισμός τμήματος άλεσης</td><td class="num">${fmtEur(price/2)}</td></tr><tr><td>Καθαρισμός τμήματος ενσάκισης</td><td class="num">${fmtEur(price/2)}</td></tr>
+    <tr><td><strong>ΣΥΝΟΛΟ</strong></td><td class="num"><strong>${fmtEur(price)}</strong></td></tr></tbody></table>
+    <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div style="text-align:right;">Ο Αρμόδιος ΑΕ ΤΣΙΜΕΝΤΩΝ ΤΙΤΑΝ<br><br>______________________</div></div>
+    <div class="print-footer">${getFooterText()}</div></div>`);
+}
+function printBEK() {
+  const f = document.getElementById('doc-from').value, t = document.getElementById('doc-to').value, job = document.getElementById('doc-job').value;
+  const price = getJobPrice(job), shifts = state.shifts.filter(s => s.type === 'WORK' && s.job === job && (!f||s.date>=f) && (!t||s.date<=t));
+  const [ergLabel, locLabel] = JOB_LOC_MAP[job] || [job, job];
+  const sums = { regDay:0, regNight:0, regHol:0, regNightHol:0, extraDay:0, extraHol:0, otDay:0, otHol:0 };
+  shifts.forEach(s => { const sp = splitShiftHours(s.date, s.in, s.out); Object.keys(sums).forEach(k => sums[k] += sp[k]); });
+  const rowsData = [
+    ['Κανονικές – Ημέρα', sums.regDay, 1.00], ['Κανονικές – Νύχτα', sums.regNight, 1.25],
+    ['Κανονικές – Αργία', sums.regHol, 1.75], ['Κανονικές – Νύχτα Αργία', sums.regNightHol, 2.00],
+    ['Υπερεργασία – Καθημερινή', sums.extraDay, 1.75], ['Υπερεργασία – Αργία', sums.extraHol, 2.25],
+    ['Υπερωρία – Καθημερινή', sums.otDay, 2.00], ['Υπερωρία – Αργία', sums.otHol, 2.50]
+  ].filter(r => r[1] > 0);
+  let totPayH = 0, totCost = 0;
+  const rowsHtml = rowsData.map(([lbl, h, coef]) => {
+    const ph = h * coef, c = ph * price; totPayH += ph; totCost += c;
+    return `<tr><td>${lbl}</td><td class="num">${fmtNum(h)}</td><td class="ctr">${fmtNum(coef)}</td><td class="num">${fmtNum(ph)}</td><td class="num">${fmtEur(price)}</td><td class="num">${fmtEur(c)}</td></tr>`;
+  }).join('');
+  doPrint(`<div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΕΡΓΑΣΙΑΣ</h2></div>
+    <p><strong>Ημερομηνία:</strong> ${fmtDateGR(f)} - ${fmtDateGR(t)}<br><strong>Εργασία:</strong> ${ergLabel}<br><strong>Τοποθεσία:</strong> ${locLabel}</p>
+    <table class="print-table"><thead><tr><th>Κατηγορία Ωρών</th><th class="num">Ώρες</th><th class="ctr">Συντ.</th><th class="num">Πληρωτέες</th><th class="num">€/ώρα</th><th class="num">Σύνολο (€)</th></tr></thead>
+    <tbody>${rowsHtml || '<tr><td colspan="6" class="ctr">Καμία βάρδια</td></tr>'}
+    <tr><td><strong>ΣΥΝΟΛΟ ΠΛΗΡΩΤΕΩΝ</strong></td><td></td><td></td><td class="num"><strong>${fmtNum(totPayH)}</strong></td><td class="num">${fmtEur(price)}</td><td class="num"><strong>${fmtEur(totCost)}</strong></td></tr></tbody></table>
+    <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div style="text-align:right;">Ο Αρμόδιος ΑΕ ΤΣΙΜΕΝΤΩΝ ΤΙΤΑΝ<br><br>______________________</div></div>
+    <div class="print-footer">${getFooterText()}</div></div>`);
+}
+function printDailyTimesheets() {
+  const f = document.getElementById('doc-from').value, t = document.getElementById('doc-to').value, job = document.getElementById('doc-job').value;
+  const [ergLabel, locLabel] = JOB_LOC_MAP[job] || [job, job];
+  const shifts = state.shifts.filter(s => s.type === 'WORK' && s.job === job && (!f||s.date>=f) && (!t||s.date<=t));
+  const dates = [...new Set(shifts.map(s=>s.date))].sort();
+  if (!dates.length) { alert('Δεν βρέθηκαν βάρδιες.'); return; }
+  doPrint(dates.map(d => {
+    const ds = shifts.filter(s=>s.date===d); let rows = '';
+    const tot = { regDay:0, regNight:0, regHol:0, regNightHol:0, extraDay:0, extraHol:0, otDay:0, otHol:0, raw:0 };
+    for (let i = 0; i < 17; i++) {
+      const s = ds[i];
+      if (!s) { rows += `<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`; continue; }
+      const sp = splitShiftHours(s.date, s.in, s.out);
+      Object.keys(tot).forEach(k => tot[k] += sp[k]);
+      const fn = v => v > 0 ? fmtNum(v) : '';
+      rows += `<tr><td>${s.emp}</td><td class="ctr">${fn(sp.regDay)}</td><td class="ctr">${fn(sp.regNight)}</td><td class="ctr">${fn(sp.regHol)}</td><td class="ctr">${fn(sp.regNightHol)}</td><td class="ctr">${fn(sp.extraDay)}</td><td class="ctr">${fn(sp.extraHol)}</td><td class="ctr">${fn(sp.otDay)}</td><td class="ctr">${fn(sp.otHol)}</td><td class="ctr"><strong>${fmtNum(sp.raw)}</strong></td><td class="ctr">${s.in}-${s.out}</td></tr>`;
+    }
+    return `<div class="print-page landscape no-footer">
+      <div style="display:flex; justify-content:space-between; font-weight:bold;"><div>ΑΕ ΤΣΙΜΕΝΤΩΝ ΤΙΤΑΝ - ΕΡΓΟΣΤΑΣΙΟ ΘΕΣΣΑΛΟΝΙΚΗΣ</div><div>ΗΜΕΡΟΜΗΝΙΑ: ${fmtDateGR(d)}</div></div>
+      <div style="margin:6px 0;"><strong>ΕΡΓΑΣΙΑ:</strong> ${ergLabel} | <strong>ΤΟΠΟΘΕΣΙΑ:</strong> ${locLabel}</div>
+      <table class="print-table" style="font-size:0.72rem;"><thead><tr><th rowspan="2">ΟΝΟΜΑΤΕΠΩΝΥΜΟ</th><th colspan="4" class="ctr">ΚΑΝΟΝΙΚΕΣ</th><th colspan="2" class="ctr">ΥΠΕΡΕΡΓΑΣΙΑ</th><th colspan="2" class="ctr">ΥΠΕΡΩΡΙΑ</th><th rowspan="2" class="ctr">ΣΥΝΟΛΟ ΩΡΩΝ</th><th rowspan="2" class="ctr">ΩΡΑΡΙΟ</th></tr>
+      <tr><th class="ctr">Ημέρα</th><th class="ctr">Νύχτα</th><th class="ctr">Αργία</th><th class="ctr">Νύχτα Αργ.</th><th class="ctr">Καθημ.</th><th class="ctr">Αργία</th><th class="ctr">Καθημ.</th><th class="ctr">Αργία</th></tr></thead>
+      <tbody>${rows}<tr><td><strong>Σύνολο Ωρών</strong></td><td class="ctr">${fmtNum(tot.regDay)}</td><td class="ctr">${fmtNum(tot.regNight)}</td><td class="ctr">${fmtNum(tot.regHol)}</td><td class="ctr">${fmtNum(tot.regNightHol)}</td><td class="ctr">${fmtNum(tot.extraDay)}</td><td class="ctr">${fmtNum(tot.extraHol)}</td><td class="ctr">${fmtNum(tot.otDay)}</td><td class="ctr">${fmtNum(tot.otHol)}</td><td class="ctr"><strong>${fmtNum(tot.raw)}</strong></td><td></td></tr></tbody></table>
+      <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div style="text-align:right;">Ο Αρμόδιος ΑΕ ΤΣΙΜΕΝΤΩΝ ΤΙΤΑΝ<br><br>______________________</div></div></div>`;
+  }).join(''));
+}
+function printAllWeighBEKs() {
+  const f = document.getElementById('doc-from').value, t = document.getElementById('doc-to').value;
+  doPrint(['ΜΤ','ΣΠ','ΜΧ'].map(setName => {
+    const list = state.weighLogs.filter(x => x.set === setName && (!f||x.date>=f) && (!t||x.date<=t));
+    const totalTn = list.reduce((a,x)=>a+x.weight,0), locs = [...new Set(list.map(x=>x.loc))].join(', ');
+    return `<div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΕΡΓΑΣΙΑΣ (${setName})</h2></div>
+      <p><strong>Ημερομηνία:</strong> ${fmtDateGR(f)} - ${fmtDateGR(t)}</p><p><strong>Εργασία:</strong> Καθαρισμοί με φορτωτάκι και φορτηγό</p><p><strong>Τοποθεσίες:</strong> ${locs||'—'}</p>
+      <table class="print-table"><thead><tr><th>Περιγραφή</th><th class="num">Τόνοι (tn)</th><th class="num">€/tn</th><th class="num">Σύνολο (€)</th></tr></thead>
+      <tbody><tr><td>Σύμφωνα με τα επισυναπτόμενα, φορτώθηκαν (${setName})</td><td class="num">${fmtNum(totalTn)}</td><td class="num">6,00 €</td><td class="num">${fmtEur(totalTn*6)}</td></tr>
+      <tr><td><strong>ΣΥΝΟΛΟ</strong></td><td class="num"><strong>${fmtNum(totalTn)}</strong></td><td></td><td class="num"><strong>${fmtEur(totalTn*6)}</strong></td></tr></tbody></table>
+      <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div style="text-align:right;">Ο Αρμόδιος ΑΕ ΤΣΙΜΕΝΤΩΝ ΤΙΤΑΝ<br><br>______________________</div></div>
+      <div class="print-footer">${getFooterText()}</div></div>
+    <div class="print-page no-footer"><h3>ΑΝΑΛΥΤΙΚΗ ΛΙΣΤΑ ΖΥΓΟΛΟΓΙΩΝ (${setName})</h3>
+      <table class="print-table"><thead><tr><th>ΑΡΙΘΜΟΣ ΖΥΓΟΛΟΓΙΟΥ</th><th>ΗΜΕΡΟΜΗΝΙΑ</th><th class="num">ΒΑΡΟΣ (tn)</th><th>ΤΟΠΟΘΕΣΙΑ</th></tr></thead>
+      <tbody>${list.map(x=>`<tr><td>${x.num}</td><td>${fmtDateGR(x.date)}</td><td class="num">${fmtNum(x.weight)}</td><td>${x.loc}</td></tr>`).join('')||'<tr><td colspan="4" class="ctr">Καμία εγγραφή</td></tr>'}
+      <tr><td colspan="2"><strong>ΣΥΝΟΛΟ</strong></td><td class="num"><strong>${fmtNum(totalTn)}</strong></td><td></td></tr></tbody></table></div>`;
+  }).join(''));
+}
+function printPortPDF() {
+  const f = document.getElementById('doc-from').value, t = document.getElementById('doc-to').value;
+  const ships = state.portShips.filter(x=>(!f||x.date>=f)&&(!t||x.date<=t));
+  const pw = state.portWork.filter(x=>(!f||x.date>=f)&&(!t||x.date<=t));
+  const shipPrice = getJobPrice('ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ'), pwPrice = getJobPrice('ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ');
+  const pwByDate = {}; pw.forEach(x=>pwByDate[x.date]=(pwByDate[x.date]||0)+x.hours);
+  const totalPwH = pw.reduce((a,x)=>a+x.hours,0);
+  doPrint(`
+    <div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΕΡΓΑΣΙΑΣ</h2></div>
+      <p><strong>Ημερομηνία:</strong> ${fmtDateGR(f)} - ${fmtDateGR(t)} | <strong>Εργασία:</strong> ΣΥΝΔΕΣΗ / ΑΠΟΣΥΝΔΕΣΗ ΠΛΟΙΟΥ</p>
+      <table class="print-table"><thead><tr><th>Ημερομηνία</th><th>Όνομα πλοίου</th><th class="ctr">Σύνδεση</th><th class="num">€/σύνδεση</th><th class="num">Σύνολο</th></tr></thead>
+      <tbody>${ships.map(s=>`<tr><td>${fmtDateGR(s.date)}</td><td>${s.name}</td><td class="ctr">1</td><td></td><td></td></tr>`).join('')}
+      <tr><td colspan="2"><strong>ΣΥΝΟΛΟ</strong></td><td class="ctr"><strong>${ships.length}</strong></td><td class="num">${fmtEur(shipPrice)}</td><td class="num"><strong>${fmtEur(ships.length*shipPrice)}</strong></td></tr></tbody></table>
+      <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div>Ο επιβλέπων</div><div>Ο προϊστάμενος</div></div><div class="print-footer">${getFooterText()}</div></div>
+    <div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΕΡΓΑΣΙΑΣ</h2></div>
+      <p><strong>Ημερομηνία:</strong> ${fmtDateGR(f)} - ${fmtDateGR(t)} | <strong>Εργασία:</strong> ΑΠΟΛΟΓΙΣΤΙΚΗ ΟΛΘ</p>
+      <table class="print-table"><thead><tr><th>Ημερομηνία</th><th class="num">Ώρες</th><th class="num">€/ώρα</th><th class="num">Σύνολο</th></tr></thead>
+      <tbody>${Object.entries(pwByDate).sort().map(([d,h])=>`<tr><td>${fmtDateGR(d)}</td><td class="num">${fmtNum(h)}</td><td></td><td></td></tr>`).join('')}
+      <tr><td><strong>ΣΥΝΟΛΟ</strong></td><td class="num"><strong>${fmtNum(totalPwH)}</strong></td><td class="num">${fmtEur(pwPrice)}</td><td class="num"><strong>${fmtEur(totalPwH*pwPrice)}</strong></td></tr></tbody></table>
+      <div class="print-signs"><div>Ο εργολάβος${getSigHtml()}</div><div>Ο επιβλέπων</div><div>Ο προϊστάμενος</div></div><div class="print-footer">${getFooterText()}</div></div>
+    <div class="print-page"><div class="print-header-center">${getLogoHtml()}<h2>ΒΕΒΑΙΩΣΗ ΕΚΤΕΛΕΣΗΣ ΑΠΟΛΟΓΙΣΤΙΚΩΝ ΕΡΓΑΣΙΩΝ</h2></div>
+      <p><strong>Ημερομηνία:</strong> ${fmtDateGR(f)} - ${fmtDateGR(t)} | <strong>Εργασία:</strong> Εργασίες εντός λιμένος Θεσσαλονίκης</p>
+      <table class="print-table"><thead><tr><th>Ημερομηνία</th><th class="num">Ώρες</th><th>Εργαζόμενος</th><th>Αιτιολογία / Εργασία</th></tr></thead>
+      <tbody>${pw.map(x=>`<tr><td>${fmtDateGR(x.date)}</td><td class="num">${fmtNum(x.hours)} ώρες</td><td>${x.emp}</td><td>${x.reason}</td></tr>`).join('')}</tbody></table>
+      <div class="print-signs"><div>Ο ΕΡΓΟΛΑΒΟΣ${getSigHtml()}</div><div>Ο ΕΠΙΒΛΕΠΩΝ</div></div><div class="print-footer">${getFooterText()}</div></div>`);
+}
+
+function renderAll() {
+  renderDaily(); renderPayroll(); renderOverview(); renderMatrix();
+  renderInvoices(); renderCashbox(); renderFleet(); renderLeaves();
+  renderMaterials(); renderMaster(); renderSettings(); renderMyProfile();
+}
+
+initAuth();
+</script>
 </body>
 </html>
